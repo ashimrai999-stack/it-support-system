@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\TicketPriority;
+use App\Enums\TicketStatus;
+use App\Models\AuditLog;
+use App\Models\Branch;
+use App\Models\Category;
+use App\Models\Ticket;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class TicketController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        $tickets = Ticket::with(['requester.branch', 'category', 'branch', 'assignee.branch'])
+            ->when($user->isRequester(), fn ($q) => $q->where('requester_id', $user->id))
+            ->filter($request->only(['search', 'status', 'priority', 'category_id', 'branch_id']))
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('tickets.index', [
+            'tickets' => $tickets,
+            'categories' => Category::orderBy('name')->get(),
+            'branches' => Branch::orderBy('name')->get(),
+        ]);
+    }
+
+    public function create()
+    {
+        return view('tickets.create', [
+            'categories' => Category::where('status', 'active')->orderBy('name')->get(),
+            'branches' => Branch::where('status', 'active')->orderBy('name')->get(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:150'],
+            'description' => ['required', 'string', 'min:10', 'max:5000'],
+            'branch_id' => ['required', Rule::exists('branches', 'id')->where('status', 'active')],
+            'contact_phone' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9\s\-]{7,20}$/'],
+            'category_id' => ['required', Rule::exists('categories', 'id')->where('status', 'active')],
+            'priority' => ['required', Rule::enum(TicketPriority::class)],
+        ], [
+            'contact_phone.regex' => 'Enter a valid phone number (digits, spaces and dashes; a leading + is allowed).',
+        ]);
+
+        $data['contact_phone'] = trim($data['contact_phone']);
+
+        $ticket = DB::transaction(function () use ($data, $request) {
+            $ticket = Ticket::create($data + [
+                'requester_id' => $request->user()->id,
+                'status' => TicketStatus::Open,
+            ]);
+
+            // Ticket number needs the id, so it is set right after the insert.
+            $ticket->update([
+                'ticket_number' => sprintf('IT-%s-%05d', now()->year, $ticket->id),
+            ]);
+
+            // First line of the ticket's history.
+            $ticket->histories()->create([
+                'from_status' => null,
+                'to_status' => TicketStatus::Open,
+                'changed_by' => $request->user()->id,
+                'note' => 'Ticket created',
+            ]);
+
+            return $ticket;
+        });
+
+        return redirect()->route('tickets.show', $ticket)
+            ->with('success', "Ticket {$ticket->ticket_number} created.");
+    }
+
+    public function show(Request $request, Ticket $ticket)
+    {
+        $this->authorize('view', $ticket);
+
+        $user = $request->user();
+
+        $ticket->load([
+            'requester.branch', 'category', 'branch', 'assignee.branch',
+            'histories.changedBy', 'workLogs.user', 'attachments.uploader',
+        ]);
+
+        // Requesters must never see internal notes.
+        $comments = $ticket->comments()
+            ->with('user')
+            ->when($user->isRequester(), fn ($q) => $q->where('is_internal', false))
+            ->oldest()
+            ->get();
+
+        // Only the admin needs the list of technicians (for the assign form).
+        $technicians = $user->isAdmin()
+            ? User::with('branch')->where('role', 'technician')->where('status', 'active')->orderBy('name')->get()
+            : collect();
+
+        // The activity timeline is for staff only.
+        $activity = $user->isRequester()
+            ? collect()
+            : AuditLog::with('user')->where('ticket_id', $ticket->id)->latest('id')->limit(50)->get();
+
+        return view('tickets.show', compact('ticket', 'comments', 'technicians', 'activity'));
+    }
+}

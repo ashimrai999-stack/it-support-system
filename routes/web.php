@@ -1,28 +1,108 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\BranchController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\TicketAttachmentController;
+use App\Http\Controllers\TicketCommentController;
+use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketReviewController;
+use App\Http\Controllers\TicketWorkController;
+use App\Http\Controllers\TicketWorkflowController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return auth()->check() ? redirect()->route('home') : view('welcome');
+    return redirect()->route(auth()->check() ? 'home' : 'login');
 });
 
-Auth::routes();
+// Only an admin creates accounts (Admin > Users), so public registration
+// and e-mail password reset are switched off.
+Auth::routes(['register' => false, 'reset' => false]);
 
 Route::middleware('auth')->group(function () {
 
     Route::get('/home', [HomeController::class, 'index'])->name('home');
 
-    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
+    // Change my own password (also used for the forced change at first login)
+    Route::get('/account/password', [ChangePasswordController::class, 'edit'])->name('account.password.edit');
+    Route::put('/account/password', [ChangePasswordController::class, 'update'])
+        ->middleware('throttle:10,1')->name('account.password.update');
+
+    // Notifications ("read-all" must stay above "{id}/read")
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
+
+    // Tickets ("create" must stay above "{ticket}")
+    Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
+
+    Route::middleware('role:requester')->group(function () {
+        Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
+        Route::post('/tickets', [TicketController::class, 'store'])
+            ->middleware('throttle:20,1')->name('tickets.store');
     });
 
+    Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
+
+    // Assign / claim
+    Route::post('/tickets/{ticket}/assign', [TicketWorkflowController::class, 'assign'])
+        ->middleware('role:admin')->name('tickets.assign');
+    Route::post('/tickets/{ticket}/claim', [TicketWorkflowController::class, 'claim'])
+        ->middleware('role:technician')->name('tickets.claim');
+
+    // Technician work
+    Route::post('/tickets/{ticket}/start', [TicketWorkController::class, 'start'])
+        ->middleware('role:technician')->name('tickets.start');
+    Route::post('/tickets/{ticket}/work-logs', [TicketWorkController::class, 'storeWorkLog'])
+        ->middleware('role:technician')->name('tickets.work-logs.store');
+    Route::post('/tickets/{ticket}/resolve', [TicketWorkController::class, 'resolve'])
+        ->middleware('role:technician')->name('tickets.resolve');
+
+    // Admin review (cancel is also allowed for the requester; the policy decides)
+    Route::post('/tickets/{ticket}/close', [TicketReviewController::class, 'close'])
+        ->middleware('role:admin')->name('tickets.close');
+    Route::post('/tickets/{ticket}/reopen', [TicketReviewController::class, 'reopen'])
+        ->middleware('role:admin')->name('tickets.reopen');
+    Route::post('/tickets/{ticket}/cancel', [TicketReviewController::class, 'cancel'])
+        ->middleware('role:admin,requester')->name('tickets.cancel');
+
+    // Comments and files
+    Route::post('/tickets/{ticket}/comments', [TicketCommentController::class, 'store'])
+        ->middleware('throttle:30,1')->name('tickets.comments.store');
+    Route::post('/tickets/{ticket}/attachments', [TicketAttachmentController::class, 'store'])
+        ->middleware('throttle:30,1')->name('tickets.attachments.store');
+    Route::get('/attachments/{attachment}', [TicketAttachmentController::class, 'download'])
+        ->name('attachments.download');
+
+    // Admin area
+    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
+
+        Route::resource('branches', BranchController::class)->except('show');
+        Route::resource('categories', CategoryController::class)->except('show');
+
+        Route::resource('users', UserController::class)->except(['show', 'destroy']);
+        Route::patch('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
+
+        Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+
+        Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
+    });
+
+    // Technician area
     Route::middleware('role:technician')->prefix('technician')->name('technician.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'technician'])->name('dashboard');
     });
 
+    // Requester area
     Route::middleware('role:requester')->prefix('requester')->name('requester.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'requester'])->name('dashboard');
     });

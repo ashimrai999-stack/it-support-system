@@ -1,0 +1,54 @@
+body {
+    background: #f4f6fb;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #1f2937;
+}
+
+/* Navbar */
+.app-navbar {
+    background: linear-gradient(90deg, #0b3d91, #1565c0);
+}
+.app-navbar .nav-link {
+    color: rgba(255, 255, 255, .82);
+    border-radius: .45rem;
+    padding: .45rem .75rem;
+    margin: 0 .1rem;
+}
+.app-navbar .nav-link:hover,
+.app-navbar .nav-link.active {
+    color: #fff;
+    background: rgba(255, 255, 255, .16);
+}
+.app-navbar .dropdown-toggle::after { vertical-align: .15em; }
+
+/* Cards and tables */
+.card {
+    --bs-card-border-color: #e6e9f0;
+    --bs-card-border-radius: .75rem;
+    --bs-card-cap-bg: #fff;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, .08);
+}
+.card-header { font-weight: 600; }
+.table > :not(caption) > * > * { padding: .75rem .9rem; }
+.table thead th {
+    font-size: .76rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #6b7280;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+/* Controls */
+.btn { border-radius: .5rem; }
+.form-control, .form-select { border-radius: .5rem; }
+.badge { font-weight: 600; }
+.stat-number { font-size: 1.9rem; font-weight: 600; }
+
+/* Footer */
+.app-footer {
+    color: #9ca3af;
+    font-size: .85rem;
+    text-align: center;
+    padding: 1rem 0;
+}

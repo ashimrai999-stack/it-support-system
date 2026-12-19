@@ -1,0 +1,219 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\TicketStatus;
+use App\Models\Ticket;
+use App\Models\TicketStatusHistory;
+use App\Models\User;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+
+class TicketWorkflowService
+{
+    // Admin assigns or reassigns a ticket to a technician.
+    public function assign(Ticket $ticket, User $technician, User $actor): Ticket
+    {
+        $this->ensureActiveTechnician($technician);
+
+        return DB::transaction(function () use ($ticket, $technician, $actor) {
+            $locked = $this->lock($ticket);
+            $target = TicketStatus::Assigned;
+
+            if ($locked->status !== $target && ! $locked->status->canTransitionTo($target)) {
+                throw new DomainException("A {$locked->status->label()} ticket cannot be assigned.");
+            }
+
+            if ($locked->assigned_to === $technician->id) {
+                throw new DomainException('This ticket is already assigned to that technician.');
+            }
+
+            $from = $locked->status;
+            $oldName = $locked->assignee?->name;
+
+            $locked->update([
+                'assigned_to' => $technician->id,
+                'status' => $target,
+            ]);
+
+            $note = $oldName
+                ? "Reassigned from {$oldName} to {$technician->name}"
+                : "Assigned to {$technician->name}";
+
+            $this->record($locked, $from, $target, $actor, $note);
+
+            return $locked;
+        });
+    }
+
+    // Technician claims an open, unassigned ticket.
+    public function claim(Ticket $ticket, User $technician): Ticket
+    {
+        $this->ensureActiveTechnician($technician);
+
+        return DB::transaction(function () use ($ticket, $technician) {
+            $locked = $this->lock($ticket);
+
+            // Checked again AFTER the lock: another technician may have just claimed it.
+            if ($locked->status !== TicketStatus::Open || $locked->assigned_to !== null) {
+                throw new DomainException('Sorry, this ticket was just taken by someone else.');
+            }
+
+            $locked->update([
+                'assigned_to' => $technician->id,
+                'status' => TicketStatus::Assigned,
+            ]);
+
+            $this->record(
+                $locked,
+                TicketStatus::Open,
+                TicketStatus::Assigned,
+                $technician,
+                "Claimed by {$technician->name}"
+            );
+
+            return $locked;
+        });
+    }
+
+    // Assigned technician starts working: Assigned -> In Progress.
+    public function start(Ticket $ticket, User $actor): Ticket
+    {
+        return DB::transaction(function () use ($ticket, $actor) {
+            $locked = $this->lock($ticket);
+
+            if ($locked->assigned_to !== $actor->id) {
+                throw new DomainException('This ticket is not assigned to you.');
+            }
+
+            $this->transition($locked, TicketStatus::InProgress, $actor, 'Work started', [
+                'started_at' => $locked->started_at ?? now(),
+            ]);
+
+            return $locked;
+        });
+    }
+
+    // Assigned technician resolves: In Progress -> Resolved.
+    public function resolve(Ticket $ticket, User $actor, string $notes): Ticket
+    {
+        return DB::transaction(function () use ($ticket, $actor, $notes) {
+            $locked = $this->lock($ticket);
+
+            if ($locked->assigned_to !== $actor->id) {
+                throw new DomainException('This ticket is not assigned to you.');
+            }
+
+            $this->transition($locked, TicketStatus::Resolved, $actor, 'Marked as resolved', [
+                'resolved_at' => now(),
+                'resolution_notes' => $notes,
+            ]);
+
+            return $locked;
+        });
+    }
+
+    // Admin closes a resolved ticket: Resolved -> Closed.
+    public function close(Ticket $ticket, User $actor, ?string $note = null): Ticket
+    {
+        return DB::transaction(function () use ($ticket, $actor, $note) {
+            $locked = $this->lock($ticket);
+
+            $this->transition(
+                $locked,
+                TicketStatus::Closed,
+                $actor,
+                $note ? "Closed: {$note}" : 'Ticket closed',
+                ['closed_at' => now()]
+            );
+
+            return $locked;
+        });
+    }
+
+    // Admin reopens a ticket that was not really fixed.
+    //   Resolved -> In Progress (goes back to the same technician)
+    //   Closed   -> Assigned    (technician must start work again)
+    public function reopen(Ticket $ticket, User $actor, string $reason): Ticket
+    {
+        return DB::transaction(function () use ($ticket, $actor, $reason) {
+            $locked = $this->lock($ticket);
+
+            $target = match ($locked->status) {
+                TicketStatus::Resolved => TicketStatus::InProgress,
+                TicketStatus::Closed => TicketStatus::Assigned,
+                default => throw new DomainException("A {$locked->status->label()} ticket cannot be reopened."),
+            };
+
+            $this->transition($locked, $target, $actor, "Reopened: {$reason}", [
+                'resolved_at' => null,
+                'closed_at' => null,
+            ]);
+
+            return $locked;
+        });
+    }
+
+    // Admin (any active ticket) or the requester (own ticket, still Open) cancels.
+    public function cancel(Ticket $ticket, User $actor, string $reason): Ticket
+    {
+        return DB::transaction(function () use ($ticket, $actor, $reason) {
+            $locked = $this->lock($ticket);
+
+            if ($actor->isTechnician()) {
+                throw new DomainException('Technicians cannot cancel tickets.');
+            }
+
+            // Checked again AFTER the lock: a technician may have claimed it a moment ago.
+            if ($actor->isRequester()
+                && ($locked->requester_id !== $actor->id || $locked->status !== TicketStatus::Open)) {
+                throw new DomainException('You can cancel only your own tickets that nobody has picked up yet.');
+            }
+
+            $this->transition($locked, TicketStatus::Cancelled, $actor, "Cancelled: {$reason}", [
+                'cancelled_at' => now(),
+                'cancellation_reason' => $reason,
+            ]);
+
+            return $locked;
+        });
+    }
+
+    // Re-read the ticket and lock its row until the transaction ends.
+    private function lock(Ticket $ticket): Ticket
+    {
+        return Ticket::whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+    }
+
+    // One place that enforces the state machine, saves the change and writes the history.
+    private function transition(Ticket $ticket, TicketStatus $to, User $actor, ?string $note, array $extra = []): void
+    {
+        $from = $ticket->status;
+
+        if (! $from->canTransitionTo($to)) {
+            throw new DomainException("A {$from->label()} ticket cannot move to {$to->label()}.");
+        }
+
+        $ticket->update(['status' => $to] + $extra);
+
+        $this->record($ticket, $from, $to, $actor, $note);
+    }
+
+    private function ensureActiveTechnician(User $user): void
+    {
+        if (! $user->isTechnician() || ! $user->isActive()) {
+            throw new DomainException('The selected user is not an active technician.');
+        }
+    }
+
+    private function record(Ticket $ticket, ?TicketStatus $from, TicketStatus $to, User $actor, ?string $note): void
+    {
+        TicketStatusHistory::create([
+            'ticket_id' => $ticket->id,
+            'from_status' => $from,
+            'to_status' => $to,
+            'changed_by' => $actor->id,
+            'note' => $note,
+        ]);
+    }
+}

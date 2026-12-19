@@ -3,79 +3,114 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <!-- CSRF Token -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'Laravel') }}</title>
+    <title>{{ config('app.name', 'IT Support System') }}</title>
 
-    <!-- Fonts -->
-    <link rel="dns-prefetch" href="//fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=Nunito" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/custom.css') }}">
 
-    <!-- Scripts -->
     @vite(['resources/sass/app.scss', 'resources/js/app.js'])
 </head>
 <body>
-    <div id="app">
-        <nav class="navbar navbar-expand-md navbar-light bg-white shadow-sm">
-            <div class="container">
-                <a class="navbar-brand" href="{{ url('/') }}">
-                    {{ config('app.name', 'Laravel') }}
-                </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="{{ __('Toggle navigation') }}">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
+@php
+    // [label, route name, route patterns that mark it active, icon]
+    $links = [];
 
-                <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                    <!-- Left Side Of Navbar -->
-                    <ul class="navbar-nav me-auto">
+    if (auth()->check()) {
+        if (auth()->user()->isAdmin()) {
+            $links = [
+                ['Dashboard', 'admin.dashboard', ['admin.dashboard'], 'bi-speedometer2'],
+                ['Tickets', 'tickets.index', ['tickets.*'], 'bi-ticket-perforated'],
+                ['Reports', 'admin.reports.index', ['admin.reports.*'], 'bi-bar-chart-line'],
+                ['Users', 'admin.users.index', ['admin.users.*'], 'bi-people'],
+                ['Branches', 'admin.branches.index', ['admin.branches.*'], 'bi-building'],
+                ['Categories', 'admin.categories.index', ['admin.categories.*'], 'bi-tags'],
+                ['Audit Log', 'admin.audit-logs.index', ['admin.audit-logs.*'], 'bi-shield-check'],
+            ];
+        } elseif (auth()->user()->isTechnician()) {
+            $links = [
+                ['Dashboard', 'technician.dashboard', ['technician.dashboard'], 'bi-speedometer2'],
+                ['Tickets', 'tickets.index', ['tickets.*'], 'bi-ticket-perforated'],
+            ];
+        } else {
+            $links = [
+                ['Dashboard', 'requester.dashboard', ['requester.dashboard'], 'bi-speedometer2'],
+                ['My Tickets', 'tickets.index', ['tickets.index', 'tickets.show'], 'bi-ticket-perforated'],
+                ['New Ticket', 'tickets.create', ['tickets.create'], 'bi-plus-circle'],
+            ];
+        }
+    }
+@endphp
 
-                    </ul>
+<div id="app" class="d-flex flex-column min-vh-100">
+    <nav class="navbar navbar-expand-lg navbar-dark app-navbar shadow-sm">
+        <div class="container-xxl">
+            <a class="navbar-brand fw-semibold" href="{{ url('/') }}">
+                <i class="bi bi-headset me-1"></i> {{ config('app.name', 'IT Support System') }}
+            </a>
 
-                    <!-- Right Side Of Navbar -->
-                    <ul class="navbar-nav ms-auto">
-                        <!-- Authentication Links -->
-                        @guest
-                            @if (Route::has('login'))
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ route('login') }}">{{ __('Login') }}</a>
-                                </li>
-                            @endif
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
 
-                            @if (Route::has('register'))
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ route('register') }}">{{ __('Register') }}</a>
-                                </li>
-                            @endif
-                        @else
-                            <li class="nav-item dropdown">
-                                <a id="navbarDropdown" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" v-pre>
-                                    {{ Auth::user()->name }}
-                                    <span class="badge bg-secondary ms-1">{{ Auth::user()->role->label() }}</span>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto">
+                    @foreach ($links as [$label, $route, $patterns, $icon])
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs(...$patterns) ? 'active' : '' }}"
+                               href="{{ route($route) }}">
+                                <i class="bi {{ $icon }} me-1"></i>{{ $label }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+
+                <ul class="navbar-nav ms-auto align-items-lg-center">
+                    @guest
+                        @if (Route::has('login'))
+                            <li class="nav-item"><a class="nav-link" href="{{ route('login') }}">Login</a></li>
+                        @endif
+                    @else
+                        @include('partials.notification-bell')
+
+                        <li class="nav-item dropdown">
+                            <a id="userDropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-person-circle me-1"></i>{{ Auth::user()->name }}
+                                <span class="badge bg-light text-dark ms-1">{{ Auth::user()->role->label() }}</span>
+                            </a>
+
+                            <div class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                <a class="dropdown-item" href="{{ route('account.password.edit') }}">
+    <i class="bi bi-key me-1"></i> Change password
+</a>
+                                <a class="dropdown-item" href="{{ route('logout') }}"
+                                   onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                                    <i class="bi bi-box-arrow-right me-1"></i> Logout
                                 </a>
-
-                                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
-                                    <a class="dropdown-item" href="{{ route('logout') }}"
-                                       onclick="event.preventDefault();
-                                                     document.getElementById('logout-form').submit();">
-                                        {{ __('Logout') }}
-                                    </a>
-
-                                    <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
-                                        @csrf
-                                    </form>
-                                </div>
-                            </li>
-                        @endguest
-                    </ul>
-                </div>
+                                <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
+                                    @csrf
+                                </form>
+                            </div>
+                        </li>
+                    @endguest
+                </ul>
             </div>
-        </nav>
+        </div>
+    </nav>
 
-        <main class="py-4">
-            @yield('content')
-        </main>
-    </div>
+    <main class="py-4 flex-grow-1">
+        @include('partials.alerts')
+        @yield('content')
+    </main>
+
+    <footer class="app-footer">
+        {{ config('app.name', 'IT Support System') }} &middot; {{ now()->year }}
+    </footer>
+</div>
+
+@stack('scripts')
 </body>
 </html>
