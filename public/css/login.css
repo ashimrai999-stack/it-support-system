@@ -1,0 +1,263 @@
+:root {
+    --brand-1: #0b3d91;
+    --brand-2: #1565c0;
+    --brand-3: #42a5f5;
+}
+
+body.login-page {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #f4f6fb;
+    color: #1f2937;
+}
+
+.login-wrap {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* ---------- Left: brand panel ---------- */
+.login-brand {
+    position: relative;
+    flex: 1 1 55%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 3rem 4rem;
+    color: #fff;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--brand-1) 0%, var(--brand-2) 60%, var(--brand-3) 100%);
+}
+
+.login-brand::before,
+.login-brand::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .08);
+}
+
+.login-brand::before {
+    width: 420px;
+    height: 420px;
+    top: -140px;
+    right: -120px;
+}
+
+.login-brand::after {
+    width: 300px;
+    height: 300px;
+    bottom: -100px;
+    left: -80px;
+}
+
+.login-brand > * {
+    position: relative;
+    z-index: 1;
+}
+
+.brand-logo {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .18);
+    display: grid;
+    place-items: center;
+    font-size: 2rem;
+}
+
+.brand-title {
+    font-size: 2.4rem;
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 1.5rem 0 .75rem;
+}
+
+.brand-text {
+    font-size: 1.05rem;
+    opacity: .9;
+    max-width: 460px;
+}
+
+.feature-list {
+    list-style: none;
+    padding: 0;
+    margin: 2rem 0 0;
+    display: grid;
+    gap: 1.1rem;
+}
+
+.feature-list li {
+    display: flex;
+    gap: .9rem;
+    align-items: flex-start;
+}
+
+.feature-icon {
+    flex: 0 0 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .16);
+    display: grid;
+    place-items: center;
+    font-size: 1.2rem;
+}
+
+.feature-list strong {
+    display: block;
+}
+
+.feature-list span {
+    opacity: .85;
+    font-size: .92rem;
+}
+
+.brand-footer {
+    font-size: .85rem;
+    opacity: .75;
+}
+
+/* ---------- Right: form panel ---------- */
+.login-panel {
+    flex: 0 0 520px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: #ffffff;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 400px;
+}
+
+.login-card h2 {
+    font-weight: 700;
+    margin-bottom: .25rem;
+}
+
+.login-card .subtitle {
+    color: #6b7280;
+    margin-bottom: 1.75rem;
+}
+
+.login-card .form-label {
+    font-weight: 600;
+    font-size: .9rem;
+}
+
+.login-card .input-group-text {
+    background: #f8fafc;
+    color: #6b7280;
+    border-right: 0;
+    border-radius: .5rem 0 0 .5rem;
+}
+
+.login-card .form-control {
+    padding: .7rem .9rem;
+    border-left: 0;
+    border-radius: 0 .5rem .5rem 0;
+}
+
+.login-card .input-group .form-control:focus,
+.login-card .input-group:focus-within .input-group-text {
+    border-color: var(--brand-2);
+    box-shadow: none;
+}
+
+.login-card .input-group:focus-within {
+    box-shadow: 0 0 0 .2rem rgba(21, 101, 192, .15);
+    border-radius: .5rem;
+}
+
+.login-card .btn-toggle {
+    border: 1px solid #dee2e6;
+    border-left: 0;
+    background: #fff;
+    color: #6b7280;
+    border-radius: 0 .5rem .5rem 0;
+}
+
+.login-card .btn-toggle:hover {
+    color: var(--brand-2);
+}
+
+/* the password field has a button after it, so its right corners stay square */
+.login-card .has-toggle .form-control {
+    border-radius: 0;
+    border-right: 0;
+}
+
+.btn-login {
+    padding: .8rem;
+    font-weight: 600;
+    border: 0;
+    border-radius: .5rem;
+    color: #fff;
+    background: linear-gradient(90deg, var(--brand-1), var(--brand-2));
+    transition: transform .08s ease, filter .15s ease;
+}
+
+.btn-login:hover {
+    color: #fff;
+    filter: brightness(1.1);
+}
+
+.btn-login:active {
+    transform: scale(.99);
+}
+
+.btn-login:disabled {
+    opacity: .8;
+}
+
+.login-note {
+    margin-top: 1.5rem;
+    padding: .75rem 1rem;
+    border-radius: .5rem;
+    background: #f1f5ff;
+    color: #3b4a6b;
+    font-size: .88rem;
+}
+
+.mobile-brand {
+    display: none;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: 1.5rem;
+    font-weight: 700;
+    font-size: 1.25rem;
+    color: var(--brand-1);
+}
+
+.mobile-brand .brand-logo {
+    width: 44px;
+    height: 44px;
+    font-size: 1.4rem;
+    color: #fff;
+    background: linear-gradient(135deg, var(--brand-1), var(--brand-2));
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 991.98px) {
+    .login-brand {
+        display: none;
+    }
+
+    .login-panel {
+        flex: 1 1 auto;
+        background: #f4f6fb;
+    }
+
+    .login-card {
+        background: #fff;
+        padding: 2rem 1.5rem;
+        border-radius: 1rem;
+        box-shadow: 0 8px 30px rgba(16, 24, 40, .1);
+    }
+
+    .mobile-brand {
+        display: flex;
+    }
+}
