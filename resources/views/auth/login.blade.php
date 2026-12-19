@@ -14,39 +14,73 @@
 <body class="login-page">
 <div class="login-wrap">
 
-    {{-- ===== Left: brand panel ===== --}}
+    {{-- ===== Left: help desk panel ===== --}}
     <aside class="login-brand">
         <div>
             <div class="brand-logo"><i class="bi bi-headset"></i></div>
 
             <h1 class="brand-title">{{ config('app.name', 'IT Support System') }}</h1>
             <p class="brand-text">
-                One place to report IT problems, follow their progress and get them solved quickly.
+                Problem with a computer, printer, network or account? Look for an answer below,
+                or contact the help desk. You can sign in to raise a ticket.
             </p>
 
-            <ul class="feature-list">
-                <li>
-                    <div class="feature-icon"><i class="bi bi-ticket-perforated"></i></div>
-                    <div>
-                        <strong>Raise a ticket in seconds</strong>
-                        <span>Describe the problem, pick your branch and leave a number to be called on.</span>
-                    </div>
-                </li>
-                <li>
-                    <div class="feature-icon"><i class="bi bi-bell"></i></div>
-                    <div>
-                        <strong>Stay informed</strong>
-                        <span>Get notified when your ticket is assigned, worked on and closed.</span>
-                    </div>
-                </li>
-                <li>
-                    <div class="feature-icon"><i class="bi bi-shield-check"></i></div>
-                    <div>
-                        <strong>Secure and tracked</strong>
-                        <span>Every action is recorded, and access depends on your role.</span>
-                    </div>
-                </li>
+            @if (filled($helpDesk['help_announcement'] ?? null))
+                <div class="announcement">
+                    <i class="bi bi-megaphone-fill"></i>
+                    <div>{{ $helpDesk['help_announcement'] }}</div>
+                </div>
+            @endif
+
+            @php
+                $contacts = array_filter([
+                    ['bi-telephone', 'Phone', $helpDesk['help_phone'] ?? null, false],
+                    ['bi-envelope', 'Email', $helpDesk['help_email'] ?? null, true],
+                    ['bi-clock', 'Working hours', $helpDesk['help_hours'] ?? null, false],
+                    ['bi-geo-alt', 'Location', $helpDesk['help_location'] ?? null, false],
+                ], fn ($c) => filled($c[2]));
+            @endphp
+
+            @if (count($contacts))
+                <div class="contact-grid">
+                    @foreach ($contacts as [$icon, $label, $value, $isEmail])
+                        <div class="contact-card">
+                            <i class="bi {{ $icon }}"></i>
+                            <div>
+                                <small>{{ $label }}</small>
+                                @if ($isEmail)
+                                    <strong><a href="mailto:{{ $value }}">{{ $value }}</a></strong>
+                                @else
+                                    <strong>{{ $value }}</strong>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            <h2 class="section-title"><i class="bi bi-journal-text me-1"></i>Quick help</h2>
+
+            <form method="GET" action="{{ route('help.index') }}" class="help-search">
+                <input type="text" name="search" class="form-control" placeholder="Search the help articles" maxlength="100">
+                <button type="submit" aria-label="Search"><i class="bi bi-search"></i></button>
+            </form>
+
+            <ul class="article-links">
+                @forelse ($helpArticles as $article)
+                    <li>
+                        <a href="{{ route('help.show', $article) }}">
+                            <i class="bi bi-lightbulb"></i>{{ \Illuminate\Support\Str::limit($article->title, 60) }}
+                        </a>
+                    </li>
+                @empty
+                    <li class="opacity-75">No help articles yet.</li>
+                @endforelse
             </ul>
+
+            @if ($helpArticles->isNotEmpty())
+                <a href="{{ route('help.index') }}" class="all-articles">See all articles &rarr;</a>
+            @endif
         </div>
 
         <div class="brand-footer">&copy; {{ now()->year }} {{ config('app.name', 'IT Support System') }}</div>
@@ -120,7 +154,7 @@
 
             <div class="login-note">
                 <i class="bi bi-info-circle me-1"></i>
-                Accounts are created by your administrator. If you cannot sign in, please contact the IT administrator.
+                Accounts are created by your administrator. If you cannot sign in, please contact the help desk.
             </div>
         </div>
     </main>

@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Article;
 use App\Models\Attachment;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Comment;
+use App\Models\Setting;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\WorkLog;
@@ -18,7 +20,9 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -40,6 +44,8 @@ class AppServiceProvider extends ServiceProvider
             Comment::class,
             WorkLog::class,
             Attachment::class,
+            Article::class,
+            Setting::class,
         ] as $model) {
             $model::observe(AuditObserver::class);
         }
@@ -50,6 +56,19 @@ class AppServiceProvider extends ServiceProvider
 
         // E-mails for ticket created, assigned and closed.
         Ticket::observe(TicketEmailObserver::class);
+
+        // The login page shows the help desk details and the public articles.
+        View::composer('auth.login', function ($view) {
+            try {
+                $view->with('helpDesk', Setting::helpDesk())
+                    ->with('helpArticles', Article::published()->publicOnly()->latest()->limit(5)->get());
+            } catch (Throwable $e) {
+                // Never let a help desk problem stop people from logging in.
+                report($e);
+
+                $view->with('helpDesk', Setting::DEFAULTS)->with('helpArticles', collect());
+            }
+        });
 
         // Log logins, logouts and failed logins.
         Event::listen(Login::class, function (Login $event) {

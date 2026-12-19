@@ -26,18 +26,21 @@
                 ['Users', 'admin.users.index', ['admin.users.*'], 'bi-people'],
                 ['Branches', 'admin.branches.index', ['admin.branches.*'], 'bi-building'],
                 ['Categories', 'admin.categories.index', ['admin.categories.*'], 'bi-tags'],
+                ['Help Desk', 'admin.articles.index', ['admin.articles.*', 'admin.help-settings.*', 'help.*'], 'bi-life-preserver'],
                 ['Audit Log', 'admin.audit-logs.index', ['admin.audit-logs.*'], 'bi-shield-check'],
             ];
         } elseif (auth()->user()->isTechnician()) {
             $links = [
                 ['Dashboard', 'technician.dashboard', ['technician.dashboard'], 'bi-speedometer2'],
                 ['Tickets', 'tickets.index', ['tickets.*'], 'bi-ticket-perforated'],
+                ['Help Desk', 'help.index', ['help.*'], 'bi-life-preserver'],
             ];
         } else {
             $links = [
                 ['Dashboard', 'requester.dashboard', ['requester.dashboard'], 'bi-speedometer2'],
                 ['My Tickets', 'tickets.index', ['tickets.index', 'tickets.show'], 'bi-ticket-perforated'],
                 ['New Ticket', 'tickets.create', ['tickets.create'], 'bi-plus-circle'],
+                ['Help Desk', 'help.index', ['help.*'], 'bi-life-preserver'],
             ];
         }
     }
@@ -83,9 +86,14 @@
                             </a>
 
                             <div class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                <span class="dropdown-item-text small text-muted">
+                                    <i class="bi bi-building me-1"></i>{{ Auth::user()->branch?->name ?? 'No branch assigned' }}
+                                </span>
+                                <div class="dropdown-divider"></div>
+
                                 <a class="dropdown-item" href="{{ route('account.password.edit') }}">
-    <i class="bi bi-key me-1"></i> Change password
-</a>
+                                    <i class="bi bi-key me-1"></i> Change password
+                                </a>
                                 <a class="dropdown-item" href="{{ route('logout') }}"
                                    onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
                                     <i class="bi bi-box-arrow-right me-1"></i> Logout

@@ -1,12 +1,15 @@
 <?php
 
+use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\HelpSettingController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\TicketAttachmentController;
@@ -25,6 +28,12 @@ Route::get('/', function () {
 // Only an admin creates accounts (Admin > Users), so public registration
 // and e-mail password reset are switched off.
 Auth::routes(['register' => false, 'reset' => false]);
+
+// Help desk knowledge base. Guests see public articles, logged-in users see all.
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/help', [HelpController::class, 'index'])->name('help.index');
+    Route::get('/help/{article}', [HelpController::class, 'show'])->name('help.show');
+});
 
 Route::middleware('auth')->group(function () {
 
@@ -90,6 +99,11 @@ Route::middleware('auth')->group(function () {
 
         Route::resource('users', UserController::class)->except(['show', 'destroy']);
         Route::patch('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
+
+        // Help desk: knowledge base articles and contact details
+        Route::resource('articles', ArticleController::class)->except('show');
+        Route::get('help-settings', [HelpSettingController::class, 'edit'])->name('help-settings.edit');
+        Route::put('help-settings', [HelpSettingController::class, 'update'])->name('help-settings.update');
 
         Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 

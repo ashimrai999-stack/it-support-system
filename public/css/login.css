@@ -16,13 +16,14 @@ body.login-page {
     min-height: 100vh;
 }
 
-/* ---------- Left: brand panel ---------- */
+/* ---------- Left: help desk panel ---------- */
 .login-brand {
     position: relative;
     flex: 1 1 55%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    gap: 2rem;
     padding: 3rem 4rem;
     color: #fff;
     overflow: hidden;
@@ -35,26 +36,13 @@ body.login-page {
     position: absolute;
     border-radius: 50%;
     background: rgba(255, 255, 255, .08);
+    pointer-events: none;
 }
 
-.login-brand::before {
-    width: 420px;
-    height: 420px;
-    top: -140px;
-    right: -120px;
-}
+.login-brand::before { width: 420px; height: 420px; top: -140px; right: -120px; }
+.login-brand::after  { width: 300px; height: 300px; bottom: -100px; left: -80px; }
 
-.login-brand::after {
-    width: 300px;
-    height: 300px;
-    bottom: -100px;
-    left: -80px;
-}
-
-.login-brand > * {
-    position: relative;
-    z-index: 1;
-}
+.login-brand > * { position: relative; z-index: 1; }
 
 .brand-logo {
     width: 64px;
@@ -67,55 +55,114 @@ body.login-page {
 }
 
 .brand-title {
-    font-size: 2.4rem;
+    font-size: 2.2rem;
     font-weight: 700;
     line-height: 1.15;
-    margin: 1.5rem 0 .75rem;
+    margin: 1.25rem 0 .6rem;
 }
 
 .brand-text {
-    font-size: 1.05rem;
-    opacity: .9;
-    max-width: 460px;
+    font-size: 1.02rem;
+    opacity: .92;
+    max-width: 480px;
 }
 
-.feature-list {
+.announcement {
+    display: flex;
+    gap: .7rem;
+    align-items: flex-start;
+    max-width: 520px;
+    margin-top: 1.25rem;
+    padding: .8rem 1rem;
+    border-radius: .75rem;
+    background: #fff3cd;
+    color: #664d03;
+    font-size: .93rem;
+}
+
+.announcement i { font-size: 1.1rem; margin-top: .1rem; }
+
+.contact-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .8rem;
+    max-width: 520px;
+    margin-top: 1.25rem;
+}
+
+.contact-card {
+    display: flex;
+    gap: .7rem;
+    align-items: flex-start;
+    padding: .75rem .95rem;
+    border-radius: .75rem;
+    background: rgba(255, 255, 255, .14);
+}
+
+.contact-card i { font-size: 1.15rem; margin-top: .1rem; }
+.contact-card small { display: block; opacity: .8; }
+.contact-card strong { font-weight: 600; word-break: break-word; }
+.contact-card a { color: #fff; text-decoration: none; }
+.contact-card a:hover { text-decoration: underline; }
+
+.section-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 1.75rem 0 .75rem;
+}
+
+.help-search {
+    position: relative;
+    max-width: 520px;
+}
+
+.help-search .form-control {
+    border: 0;
+    border-radius: .65rem;
+    padding: .7rem 3rem .7rem 1rem;
+}
+
+.help-search button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 3rem;
+    border: 0;
+    background: transparent;
+    color: var(--brand-1);
+    font-size: 1.1rem;
+}
+
+.article-links {
     list-style: none;
     padding: 0;
-    margin: 2rem 0 0;
-    display: grid;
-    gap: 1.1rem;
+    margin: .9rem 0 0;
+    max-width: 520px;
 }
 
-.feature-list li {
+.article-links a {
     display: flex;
-    gap: .9rem;
-    align-items: flex-start;
+    gap: .6rem;
+    align-items: center;
+    padding: .6rem .85rem;
+    margin-bottom: .5rem;
+    border-radius: .6rem;
+    color: #fff;
+    text-decoration: none;
+    background: rgba(255, 255, 255, .1);
 }
 
-.feature-icon {
-    flex: 0 0 42px;
-    height: 42px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, .16);
-    display: grid;
-    place-items: center;
-    font-size: 1.2rem;
-}
+.article-links a:hover { background: rgba(255, 255, 255, .2); }
 
-.feature-list strong {
-    display: block;
-}
-
-.feature-list span {
-    opacity: .85;
+.all-articles {
+    display: inline-block;
+    margin-top: .25rem;
+    color: #fff;
     font-size: .92rem;
 }
 
-.brand-footer {
-    font-size: .85rem;
-    opacity: .75;
-}
+.brand-footer { font-size: .85rem; opacity: .75; }
 
 /* ---------- Right: form panel ---------- */
 .login-panel {
@@ -127,25 +174,10 @@ body.login-page {
     background: #ffffff;
 }
 
-.login-card {
-    width: 100%;
-    max-width: 400px;
-}
-
-.login-card h2 {
-    font-weight: 700;
-    margin-bottom: .25rem;
-}
-
-.login-card .subtitle {
-    color: #6b7280;
-    margin-bottom: 1.75rem;
-}
-
-.login-card .form-label {
-    font-weight: 600;
-    font-size: .9rem;
-}
+.login-card { width: 100%; max-width: 400px; }
+.login-card h2 { font-weight: 700; margin-bottom: .25rem; }
+.login-card .subtitle { color: #6b7280; margin-bottom: 1.75rem; }
+.login-card .form-label { font-weight: 600; font-size: .9rem; }
 
 .login-card .input-group-text {
     background: #f8fafc;
@@ -179,11 +211,8 @@ body.login-page {
     border-radius: 0 .5rem .5rem 0;
 }
 
-.login-card .btn-toggle:hover {
-    color: var(--brand-2);
-}
+.login-card .btn-toggle:hover { color: var(--brand-2); }
 
-/* the password field has a button after it, so its right corners stay square */
 .login-card .has-toggle .form-control {
     border-radius: 0;
     border-right: 0;
@@ -199,18 +228,9 @@ body.login-page {
     transition: transform .08s ease, filter .15s ease;
 }
 
-.btn-login:hover {
-    color: #fff;
-    filter: brightness(1.1);
-}
-
-.btn-login:active {
-    transform: scale(.99);
-}
-
-.btn-login:disabled {
-    opacity: .8;
-}
+.btn-login:hover { color: #fff; filter: brightness(1.1); }
+.btn-login:active { transform: scale(.99); }
+.btn-login:disabled { opacity: .8; }
 
 .login-note {
     margin-top: 1.5rem;
@@ -239,14 +259,14 @@ body.login-page {
     background: linear-gradient(135deg, var(--brand-1), var(--brand-2));
 }
 
-/* ---------- Small screens ---------- */
+/* ---------- Small screens: the form first, the help desk below it ---------- */
 @media (max-width: 991.98px) {
-    .login-brand {
-        display: none;
-    }
+    .login-wrap { flex-direction: column; }
 
     .login-panel {
-        flex: 1 1 auto;
+        order: 1;
+        flex: 0 0 auto;
+        padding: 1.5rem 1rem;
         background: #f4f6fb;
     }
 
@@ -257,7 +277,15 @@ body.login-page {
         box-shadow: 0 8px 30px rgba(16, 24, 40, .1);
     }
 
-    .mobile-brand {
-        display: flex;
+    .mobile-brand { display: flex; }
+
+    .login-brand {
+        order: 2;
+        flex: 0 0 auto;
+        padding: 2rem 1.5rem;
     }
+
+    .login-brand .brand-logo { display: none; }
+    .brand-title { font-size: 1.6rem; margin-top: 0; }
+    .contact-grid { grid-template-columns: 1fr; }
 }

@@ -9,8 +9,8 @@ use Illuminate\Http\Request;
 
 class AuditLogController extends Controller
 {
-    private const MODELS = ['Ticket', 'User', 'Branch', 'Category', 'Comment', 'WorkLog', 'Attachment'];
 
+private const MODELS = ['Ticket', 'User', 'Branch', 'Category', 'Comment', 'WorkLog', 'Attachment', 'Article', 'Setting'];
     private const ACTIONS = ['created', 'updated', 'deleted', 'login', 'logout', 'login_failed'];
 
     public function index(Request $request)
