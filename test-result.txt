@@ -1,0 +1,306 @@
+
+   PASS  Tests\Unit\ExampleTest
+  ✓ that true is true                                                                                                                                0.01s  
+
+   PASS  Tests\Unit\TicketStatusTest
+  ✓ the normal path is allowed                                                                                                                       0.01s  
+  ✓ steps cannot be skipped
+  ✓ cancelled is final
+  ✓ reopening paths
+  ✓ every status has a label and a colour
+
+   PASS  Tests\Feature\AuthAccessTest
+  ✓ guests are sent to the login page                                                                                                                1.84s  
+  ✓ a user can log in                                                                                                                                0.11s  
+  ✓ each role is sent to its own dashboard                                                                                                           0.06s  
+  ✓ an inactive user cannot log in                                                                                                                   0.27s  
+  ✓ a user deactivated while logged in is logged out                                                                                                 0.05s  
+  ✓ login is rate limited after five wrong passwords                                                                                                 1.10s  
+  ✓ public registration and password reset are disabled                                                                                              0.14s  
+  ✓ roles cannot open pages that belong to other roles                                                                                               0.33s  
+  ✓ each dashboard loads for its role                                                                                                                0.12s  
+
+   PASS  Tests\Feature\BranchTest
+  ✓ the admin form saves the users branch                                                                                                            0.09s  
+  ✓ the ticket form preselects the employees branch                                                                                                  0.06s  
+  ✓ the ticket saves the chosen branch                                                                                                               0.07s  
+  ✓ a branch is required and must be active                                                                                                          0.07s  
+  ✓ both branches show on the ticket page                                                                                                            0.09s  
+
+   PASS  Tests\Feature\CollaborationTest
+  ✓ a requester can comment but never creates an internal note                                                                                       0.10s  
+  ✓ internal notes are hidden from the requester                                                                                                     0.17s  
+  ✓ only people on the ticket can comment and not after it is closed                                                                                 0.11s  
+  ✓ a safe file can be uploaded                                                                                                                      0.10s  
+  ✓ dangerous or huge files are rejected                                                                                                             0.09s  
+  ✓ only people who can view the ticket can download its files                                                                                       0.11s  
+
+   PASS  Tests\Feature\ContactPhoneTest
+  ✓ the phone is saved with the ticket                                                                                                               0.08s  
+  ✓ the phone is required and must look like a number                                                                                                0.10s  
+  ✓ the form is prefilled from the profile phone                                                                                                     0.06s  
+  ✓ staff see a tap to call link                                                                                                                     0.12s  
+  ✓ the assignment email contains the phone                                                                                                          0.08s  
+
+   PASS  Tests\Feature\EmailTest
+  ✓ creating a ticket sends a confirmation to the requester only                                                                                     0.08s  
+  ✓ assigning emails the technician with the branch and description                                                                                  0.09s  
+  ✓ a technician claiming a ticket sends no email                                                                                                    0.06s  
+  ✓ reassigning emails only the new technician                                                                                                       0.18s  
+  ✓ closing emails the requester and the technician but not the admin                                                                                0.12s  
+  ✓ inactive users never get email                                                                                                                   0.09s  
+  ✓ ticket text is escaped inside emails                                                                                                             0.09s  
+  ✓ a broken mail server never breaks ticket actions                                                                                                 4.15s  
+
+   FAIL  Tests\Feature\HelpDeskTest
+  ⨯ the login page shows contact details and only public articles                                                                                    0.05s  
+  ⨯ guests can read only public published articles                                                                                                   0.03s  
+  ⨯ signed in users can read internal articles but never drafts                                                                                      0.03s  
+  ⨯ the knowledge base search works                                                                                                                  0.04s  
+  ⨯ only admins can manage articles and contact details                                                                                              0.03s  
+  ⨯ an admin can add edit and delete an article                                                                                                      0.04s  
+  ⨯ the article form is validated                                                                                                                    0.04s  
+  ⨯ article text is escaped but line breaks are kept                                                                                                 0.05s  
+  ⨯ an admin can save the contact details                                                                                                            0.06s  
+
+   PASS  Tests\Feature\LoginPageTest
+  ✓ the login page shows and has no register or reset links                                                                                          0.04s  
+  ✓ a wrong password shows a friendly error                                                                                                          0.26s  
+  ✓ a logged in user is sent away from the login page                                                                                                0.04s  
+
+   PASS  Tests\Feature\NotificationAuditTest
+  ✓ admins are told about a new ticket but not the requester                                                                                         0.07s  
+  ✓ claiming tells the requester but not the technician                                                                                              0.07s  
+  ✓ assigning tells the technician and the requester                                                                                                 0.07s  
+  ✓ resolving tells the requester and the admin                                                                                                      0.08s  
+  ✓ internal notes never notify the requester                                                                                                        0.06s  
+  ✓ a user can read only their own notifications                                                                                                     0.08s  
+  ✓ mark all as read                                                                                                                                 0.07s  
+  ✓ creating a ticket is written to the audit log                                                                                                    0.06s  
+  ✓ status changes are logged with before and after                                                                                                  0.06s  
+  ✓ passwords are never stored in the audit log                                                                                                      0.06s  
+  ✓ logins and failed logins are logged                                                                                                              0.27s  
+  ✓ audit logs cannot be changed or deleted                                                                                                          0.05s  
+  ✓ the activity timeline is for staff only                                                                                                          0.10s  
+
+   PASS  Tests\Feature\PasswordPolicyTest
+  ✓ a new user must change the password and gets it by email                                                                                         0.06s  
+  ✓ an admin reset forces a change and emails the temporary password                                                                                 0.06s  
+  ✓ editing without a password changes nothing and sends nothing                                                                                     0.05s  
+  ✓ an admin changing their own password is not forced and not emailed the password                                                                  0.05s  
+  ✓ a user with a temporary password can only change it or log out                                                                                   0.06s  
+  ✓ the new password is validated                                                                                                                    0.06s  
+  ✓ choosing your own password unlocks the account and never emails it                                                                               0.06s  
+
+   PASS  Tests\Feature\ReportTest
+  ✓ the summary counts are correct                                                                                                                   0.06s  
+  ✓ the average resolution time is calculated                                                                                                        0.05s  
+  ✓ the reports page and its date filter                                                                                                             0.07s  
+  ✓ the csv export works and blocks formula injection                                                                                                0.05s  
+  ✓ only admins can export                                                                                                                           0.06s  
+
+   PASS  Tests\Feature\TicketStatusFilterTest
+  ✓ choosing a status shows only that status                                                                                                         0.17s  
+  ✓ all status shows everything                                                                                                                      0.08s  
+  ✓ the chosen status stays selected and the notice shows                                                                                            0.09s  
+  ✓ the dropdowns reload the list when changed                                                                                                       0.09s  
+  ✓ status works together with the other filters                                                                                                     0.08s  
+  ✓ an unknown status is ignored and never crashes                                                                                                   0.10s  
+  ✓ a requester only filters their own tickets                                                                                                       0.10s  
+  ✓ an empty result names the status                                                                                                                 0.08s  
+  ✓ the status stays when you go to the next page                                                                                                    0.13s  
+
+   PASS  Tests\Feature\TicketTest
+  ✓ a requester can create a ticket and gets a number                                                                                                0.09s  
+  ✓ the ticket form is validated                                                                                                                     0.06s  
+  ✓ only requesters can create tickets                                                                                                               0.06s  
+  ✓ a requester sees only their own tickets                                                                                                          0.07s  
+  ✓ staff see every ticket                                                                                                                           0.09s  
+  ✓ a requester cannot open someone elses ticket                                                                                                     0.12s  
+  ✓ search and filters narrow the list                                                                                                               0.10s  
+  ✓ ticket text is escaped to stop script injection                                                                                                  0.06s  
+
+   PASS  Tests\Feature\UserManagementTest
+  ✓ admin can create a technician                                                                                                                    0.06s  
+  ✓ user form rejects bad input                                                                                                                      0.08s  
+  ✓ editing without a password keeps the old one                                                                                                     0.05s  
+  ✓ admin can deactivate and activate a user                                                                                                         0.05s  
+  ✓ admin cannot deactivate or demote themselves                                                                                                     0.05s  
+
+   PASS  Tests\Feature\WorkflowTest
+  ✓ a technician can claim an open ticket                                                                                                            0.07s  
+  ✓ a second technician cannot claim a taken ticket                                                                                                  0.07s  
+  ✓ an admin can assign and reassign                                                                                                                 0.10s  
+  ✓ a ticket cannot be assigned to an inactive technician or a non technician                                                                        0.06s  
+  ✓ only an admin can assign                                                                                                                         0.07s  
+  ✓ the full life cycle from claim to close                                                                                                          0.12s  
+  ✓ only the assigned technician can work on the ticket                                                                                              0.07s  
+  ✓ work logs and resolving have rules                                                                                                               0.06s  
+  ✓ actions that do not fit the current status are blocked                                                                                           0.09s  
+  ✓ an admin can reopen resolved and closed tickets                                                                                                  0.09s  
+  ✓ reopening and cancelling need a reason                                                                                                           0.07s  
+  ✓ cancel rules for admin and requester                                                                                                             0.11s  
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\HelpDeskTest > the login page shows contact details and only public articles                                               Error   
+  Class "App\Models\HelpDeskSetting" not found
+
+  at tests\Feature\HelpDeskTest.php:28
+     24▕     }
+     25▕ 
+     26▕     public function test_the_login_page_shows_contact_details_and_only_public_articles(): void
+     27▕     {
+  ➜  28▕         HelpDeskSetting::current()->update(['phone' => '9800000000', 'email' => 'help@test.com']);
+     29▕ 
+     30▕         $this->article();
+     31▕         $this->article(['title' => 'Internal VPN steps', 'is_public' => false]);
+     32▕         $this->article(['title' => 'Draft article', 'is_published' => false]);
+
+  1   tests\Feature\HelpDeskTest.php:28
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\HelpDeskTest > guests can read only public published articles                                                              Error   
+  Class "App\Models\HelpArticle" not found
+
+  at tests\Feature\HelpDeskTest.php:17
+     13▕     use RefreshDatabase;
+     14▕ 
+     15▕     private function article(array $attributes = []): HelpArticle
+     16▕     {
+  ➜  17▕         return HelpArticle::create(array_merge([
+     18▕             'title' => 'Fix a printer jam',
+     19▕             'category' => 'Printer',
+     20▕             'body' => 'Open the tray and remove the paper slowly.',
+     21▕             'is_published' => true,
+
+  1   tests\Feature\HelpDeskTest.php:17
+  2   tests\Feature\HelpDeskTest.php:45
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\HelpDeskTest > signed in users can read internal articles but never drafts                                                 Error   
+  Class "App\Models\HelpArticle" not found
+
+  at tests\Feature\HelpDeskTest.php:17
+     13▕     use RefreshDatabase;
+     14▕ 
+     15▕     private function article(array $attributes = []): HelpArticle
+     16▕     {
+  ➜  17▕         return HelpArticle::create(array_merge([
+     18▕             'title' => 'Fix a printer jam',
+     19▕             'category' => 'Printer',
+     20▕             'body' => 'Open the tray and remove the paper slowly.',
+     21▕             'is_published' => true,
+
+  1   tests\Feature\HelpDeskTest.php:17
+  2   tests\Feature\HelpDeskTest.php:57
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\HelpDeskTest > the knowledge base search works                                                                             Error   
+  Class "App\Models\HelpArticle" not found
+
+  at tests\Feature\HelpDeskTest.php:17
+     13▕     use RefreshDatabase;
+     14▕ 
+     15▕     private function article(array $attributes = []): HelpArticle
+     16▕     {
+  ➜  17▕         return HelpArticle::create(array_merge([
+     18▕             'title' => 'Fix a printer jam',
+     19▕             'category' => 'Printer',
+     20▕             'body' => 'Open the tray and remove the paper slowly.',
+     21▕             'is_published' => true,
+
+  1   tests\Feature\HelpDeskTest.php:17
+  2   tests\Feature\HelpDeskTest.php:71
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\HelpDeskTest > only admins can manage articles and contact details                                                         Error   
+  Class "App\Models\HelpArticle" not found
+
+  at tests\Feature\HelpDeskTest.php:17
+     13▕     use RefreshDatabase;
+     14▕ 
+     15▕     private function article(array $attributes = []): HelpArticle
+     16▕     {
+  ➜  17▕         return HelpArticle::create(array_merge([
+     18▕             'title' => 'Fix a printer jam',
+     19▕             'category' => 'Printer',
+     20▕             'body' => 'Open the tray and remove the paper slowly.',
+     21▕             'is_published' => true,
+
+  1   tests\Feature\HelpDeskTest.php:17
+  2   tests\Feature\HelpDeskTest.php:82
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\HelpDeskTest > an admin can add edit and delete an article                                                RouteNotFoundException   
+  Route [admin.help-articles.store] not defined.
+
+  at vendor\laravel\framework\src\Illuminate\Routing\UrlGenerator.php:536
+    532▕             ! is_null($url = call_user_func($this->missingNamedRouteResolver, $name, $parameters, $absolute))) {
+    533▕             return $url;
+    534▕         }
+    535▕ 
+  ➜ 536▕         throw new RouteNotFoundException("Route [{$name}] not defined.");
+    537▕     }
+    538▕ 
+    539▕     /**
+    540▕      * Get the URL for a given route instance.
+
+  1   vendor\laravel\framework\src\Illuminate\Routing\UrlGenerator.php:536
+  2   vendor\laravel\framework\src\Illuminate\Foundation\helpers.php:870
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\HelpDeskTest > the article form is validated                                                              RouteNotFoundException   
+  Route [admin.help-articles.store] not defined.
+
+  at vendor\laravel\framework\src\Illuminate\Routing\UrlGenerator.php:536
+    532▕             ! is_null($url = call_user_func($this->missingNamedRouteResolver, $name, $parameters, $absolute))) {
+    533▕             return $url;
+    534▕         }
+    535▕ 
+  ➜ 536▕         throw new RouteNotFoundException("Route [{$name}] not defined.");
+    537▕     }
+    538▕ 
+    539▕     /**
+    540▕      * Get the URL for a given route instance.
+
+  1   vendor\laravel\framework\src\Illuminate\Routing\UrlGenerator.php:536
+  2   vendor\laravel\framework\src\Illuminate\Foundation\helpers.php:870
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\HelpDeskTest > article text is escaped but line breaks are kept                                                            Error   
+  Class "App\Models\HelpArticle" not found
+
+  at tests\Feature\HelpDeskTest.php:17
+     13▕     use RefreshDatabase;
+     14▕ 
+     15▕     private function article(array $attributes = []): HelpArticle
+     16▕     {
+  ➜  17▕         return HelpArticle::create(array_merge([
+     18▕             'title' => 'Fix a printer jam',
+     19▕             'category' => 'Printer',
+     20▕             'body' => 'Open the tray and remove the paper slowly.',
+     21▕             'is_published' => true,
+
+  1   tests\Feature\HelpDeskTest.php:17
+  2   tests\Feature\HelpDeskTest.php:143
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\HelpDeskTest > an admin can save the contact details                                                                       Error   
+  Class "App\Models\HelpDeskSetting" not found
+
+  at tests\Feature\HelpDeskTest.php:163
+    159▕             'working_hours' => 'Sun to Fri, 9 to 5',
+    160▕             'location' => 'Head Office, 2nd floor',
+    161▕         ])->assertRedirect(route('admin.help-settings.edit'));
+    162▕ 
+  ➜ 163▕         $this->assertSame('021-123456', HelpDeskSetting::current()->phone);
+    164▕ 
+    165▕         $this->put(route('admin.help-settings.update'), ['email' => 'not-an-email'])
+    166▕             ->assertSessionHasErrors('email');
+    167▕     }
+
+  1   tests\Feature\HelpDeskTest.php:163
+
+
+  Tests:    9 failed, 101 passed (468 assertions)
+  Duration: 16.24s
+

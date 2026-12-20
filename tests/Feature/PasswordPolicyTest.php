@@ -28,7 +28,7 @@ class PasswordPolicyTest extends TestCase
         ], $overrides);
     }
 
-    public function test_a_new_user_must_change_the_password_and_the_email_never_contains_it(): void
+    public function test_a_new_user_must_change_the_password_and_gets_it_by_email(): void
     {
         Mail::fake();
         $admin = $this->makeUser(Role::Admin);
@@ -43,13 +43,13 @@ class PasswordPolicyTest extends TestCase
         Mail::assertSent(AccountChangedMail::class, 1);
         Mail::assertSent(AccountChangedMail::class, function ($mail) {
             $mail->assertSeeInHtml('hari@test.com');
-            $mail->assertDontSeeInHtml('password123');
+            $mail->assertSeeInHtml('password123');
 
             return $mail->hasTo('hari@test.com');
         });
     }
 
-    public function test_an_admin_reset_forces_a_change_and_the_email_never_contains_the_password(): void
+    public function test_an_admin_reset_forces_a_change_and_emails_the_temporary_password(): void
     {
         Mail::fake();
         $admin = $this->makeUser(Role::Admin);
@@ -66,7 +66,7 @@ class PasswordPolicyTest extends TestCase
         $this->assertTrue(Hash::check('TempSecret99', $user->fresh()->password));
 
         Mail::assertSent(AccountChangedMail::class, function ($mail) use ($user) {
-            $mail->assertDontSeeInHtml('TempSecret99');
+            $mail->assertSeeInHtml('TempSecret99');
 
             return $mail->hasTo($user->email);
         });
@@ -89,7 +89,7 @@ class PasswordPolicyTest extends TestCase
         Mail::assertNothingSent();
     }
 
-    public function test_an_admin_changing_their_own_password_is_not_forced_to_change_it_again(): void
+    public function test_an_admin_changing_their_own_password_is_not_forced_and_not_emailed_the_password(): void
     {
         Mail::fake();
         $admin = $this->makeUser(Role::Admin);
@@ -103,6 +103,12 @@ class PasswordPolicyTest extends TestCase
 
         $this->assertFalse((bool) $admin->fresh()->must_change_password);
         $this->assertTrue(Hash::check('MyNewSecret99', $admin->fresh()->password));
+
+        Mail::assertSent(AccountChangedMail::class, function ($mail) {
+            $mail->assertDontSeeInHtml('MyNewSecret99');
+
+            return true;
+        });
     }
 
     public function test_a_user_with_a_temporary_password_can_only_change_it_or_log_out(): void
@@ -153,7 +159,7 @@ class PasswordPolicyTest extends TestCase
         $this->assertTrue((bool) $user->fresh()->must_change_password);
     }
 
-    public function test_choosing_a_new_password_unlocks_the_account_and_sends_an_alert(): void
+    public function test_choosing_your_own_password_unlocks_the_account_and_never_emails_it(): void
     {
         Mail::fake();
         $user = $this->makeUser(Role::Requester, ['must_change_password' => true]);

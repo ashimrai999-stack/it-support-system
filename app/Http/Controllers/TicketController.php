@@ -19,9 +19,20 @@ class TicketController extends Controller
     {
         $user = $request->user();
 
+        // Only plain text values are accepted as filters.
+        $filters = array_filter(
+            $request->only(['search', 'status', 'priority', 'category_id', 'branch_id']),
+            'is_string'
+        );
+
+        // A status that does not exist is ignored (the list simply shows every status).
+        if (isset($filters['status']) && TicketStatus::tryFrom($filters['status']) === null) {
+            unset($filters['status']);
+        }
+
         $tickets = Ticket::with(['requester.branch', 'category', 'branch', 'assignee.branch'])
             ->when($user->isRequester(), fn ($q) => $q->where('requester_id', $user->id))
-            ->filter($request->only(['search', 'status', 'priority', 'category_id', 'branch_id']))
+            ->filter($filters)
             ->latest()
             ->paginate(10)
             ->withQueryString();
