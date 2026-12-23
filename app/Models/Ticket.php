@@ -14,6 +14,10 @@ class Ticket extends Model
     protected $fillable = [
         'ticket_number',
         'requester_id',
+        'is_guest',
+        'guest_name',
+        'guest_email',
+        'guest_ip',
         'branch_id',
         'contact_phone',
         'category_id',
@@ -35,6 +39,7 @@ class Ticket extends Model
         return [
             'priority' => TicketPriority::class,
             'status' => TicketStatus::class,
+            'is_guest' => 'boolean',
             'started_at' => 'datetime',
             'resolved_at' => 'datetime',
             'closed_at' => 'datetime',
@@ -88,6 +93,26 @@ class Ticket extends Model
         return $this->contact_phone
             ? preg_replace('/[^\d+]/', '', $this->contact_phone)
             : null;
+    }
+
+    // The person who really raised the ticket: the visitor's own name for a guest ticket,
+    // otherwise the account name. (Guest tickets belong to a hidden "Guest Requester" account.)
+    public function getRequesterNameAttribute(): string
+    {
+        if ($this->is_guest && filled($this->guest_name)) {
+            return $this->guest_name;
+        }
+
+        return $this->requester?->name ?? '-';
+    }
+
+    public function getRequesterEmailAttribute(): ?string
+    {
+        if ($this->is_guest && filled($this->guest_email)) {
+            return $this->guest_email;
+        }
+
+        return $this->requester?->email;
     }
 
     // Search and filters used by the ticket list

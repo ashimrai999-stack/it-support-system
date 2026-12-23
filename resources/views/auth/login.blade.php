@@ -156,9 +156,20 @@
                 <i class="bi bi-info-circle me-1"></i>
                 Accounts are created by your administrator. If you cannot sign in, please contact the help desk.
             </div>
+
+            {{-- Visitors without an account can raise a ticket from here --}}
+            <div class="text-center mt-3">
+                <span>Need IT assistance?</span>
+                <a href="#" id="raiseTicketLink" data-bs-toggle="modal" data-bs-target="#guestTicketModal"
+                   class="fw-semibold">Raise a Ticket</a>
+                <div class="small text-muted mt-1">Clicking Raise a Ticket opens the guest requester form.</div>
+            </div>
         </div>
     </main>
 </div>
+
+{{-- The guest "Raise a Ticket" pop-up --}}
+@include('partials.guest-ticket-modal')
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

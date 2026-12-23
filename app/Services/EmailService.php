@@ -17,11 +17,11 @@ use Throwable;
 
 class EmailService
 {
-    // 1. New ticket: confirmation to the requester.
+    // 1. New ticket: confirmation to the requester (a guest gets it at their own address).
     public function ticketCreated(Ticket $ticket): void
     {
         $this->afterSave($ticket, function (Ticket $t) {
-            $this->deliver($t->requester, new TicketCreatedMail($t));
+            $this->deliverToRequester($t, new TicketCreatedMail($t));
         });
     }
 
@@ -39,11 +39,11 @@ class EmailService
         });
     }
 
-    // 3. Ticket closed: email the requester and the technician.
+    // 3. Ticket closed: email the requester (or the guest) and the technician.
     public function ticketClosed(Ticket $ticket): void
     {
         $this->afterSave($ticket, function (Ticket $t) {
-            $this->deliver($t->requester, new TicketClosedMail($t, false));
+            $this->deliverToRequester($t, new TicketClosedMail($t, false));
             $this->deliver($t->assignee, new TicketClosedMail($t, true));
         });
     }
@@ -83,19 +83,41 @@ class EmailService
         });
     }
 
+    // A guest ticket belongs to a hidden system account, so its mail goes to the
+    // email the visitor typed. Any other ticket goes to the requester's account.
+    private function deliverToRequester(Ticket $ticket, Mailable $mail): void
+    {
+        if ($ticket->is_guest) {
+            $this->deliverToAddress($ticket->guest_email, $mail);
+
+            return;
+        }
+
+        $this->deliver($ticket->requester, $mail);
+    }
+
     private function deliver(?User $user, Mailable $mail): void
     {
         // Never email a missing or inactive user.
-        if (! $user || ! $user->isActive() || blank($user->email)) {
+        if (! $user || ! $user->isActive()) {
+            return;
+        }
+
+        $this->deliverToAddress($user->email, $mail);
+    }
+
+    private function deliverToAddress(?string $email, Mailable $mail): void
+    {
+        if (blank($email)) {
             return;
         }
 
         try {
             // Sent right now (not queued), so a password never sits in the jobs table.
-            Mail::to($user->email)->send($mail);
+            Mail::to($email)->send($mail);
         } catch (Throwable $e) {
             // A mail problem must never break the ticket action.
-            Log::error("Email to {$user->email} failed: " . $e->getMessage());
+            Log::error("Email to {$email} failed: " . $e->getMessage());
         }
     }
 }

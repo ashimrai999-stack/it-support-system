@@ -72,8 +72,6 @@ class ContactPhoneTest extends TestCase
                 ->assertSee('href="tel:+9779812345678"', false);
         }
 
-        $this->actingAs($this->makeUser(Role::Technician))->get(route('tickets.index'))
-            ->assertSee('href="tel:+9779812345678"', false);
     }
 
     public function test_the_assignment_email_contains_the_phone(): void

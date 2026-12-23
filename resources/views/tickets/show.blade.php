@@ -169,10 +169,19 @@
             <dl class="row mb-0">
                 <dt class="col-sm-3">Requester</dt>
                 <dd class="col-sm-9">
-                    {{ $ticket->requester->name }} ({{ $ticket->requester->email }})
-                    <span class="badge bg-secondary ms-1">
-                        <i class="bi bi-building me-1"></i>{{ $ticket->requester->branch?->name ?? 'No branch' }}
-                    </span>
+                    {{-- A guest ticket shows the visitor's own name and email, not the hidden "Guest Requester" account --}}
+                    {{ $ticket->requester_name }}
+                    @if ($ticket->requester_email)
+                        ({{ $ticket->requester_email }})
+                    @endif
+
+                    @if ($ticket->is_guest)
+                        <span class="badge bg-warning text-dark ms-1">Guest (no account)</span>
+                    @else
+                        <span class="badge bg-secondary ms-1">
+                            <i class="bi bi-building me-1"></i>{{ $ticket->requester->branch?->name ?? 'No branch' }}
+                        </span>
+                    @endif
                 </dd>
 
                 <dt class="col-sm-3">Contact phone</dt>

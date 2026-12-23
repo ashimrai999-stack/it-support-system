@@ -105,6 +105,7 @@
                         <th>Ticket branch</th>
                         <th>Assigned technician</th>
                         <th>Created</th>
+                        <th>Closed</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -116,15 +117,13 @@
                             <td><span class="badge bg-{{ $ticket->priority->color() }}">{{ $ticket->priority->label() }}</span></td>
                             <td><span class="badge bg-{{ $ticket->status->color() }}">{{ $ticket->status->label() }}</span></td>
                             @unless ($isRequester)
+                                {{-- Email and phone are shown inside the ticket, not in this list --}}
                                 <td>
-                                    {{ $ticket->requester->name }}
-                                    <div class="small text-muted">{{ $ticket->requester->branch?->name ?? 'No branch' }}</div>
-                                    @if ($ticket->contact_phone)
-                                        <div class="small">
-                                            <a href="tel:{{ $ticket->call_number }}">
-                                                <i class="bi bi-telephone me-1"></i>{{ $ticket->contact_phone }}
-                                            </a>
-                                        </div>
+                                    {{ $ticket->requester_name }}
+                                    @if ($ticket->is_guest)
+                                        <span class="badge bg-warning text-dark">Guest</span>
+                                    @else
+                                        <div class="small text-muted">{{ $ticket->requester->branch?->name ?? 'No branch' }}</div>
                                     @endif
                                 </td>
                             @endunless
@@ -141,10 +140,11 @@
                                 @endif
                             </td>
                             <td>{{ $ticket->created_at->format('d M Y') }}</td>
+                            <td>{{ $ticket->closed_at?->format('d M Y') ?? '-' }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center text-muted py-4">
+                            <td colspan="10" class="text-center text-muted py-4">
                                 No {{ $statusFilter ? $statusFilter->label() . ' ' : '' }}tickets found.
                             </td>
                         </tr>

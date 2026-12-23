@@ -52,7 +52,7 @@
                         <tr>
                             <td><a href="{{ route('tickets.show', $t) }}">{{ $t->ticket_number }}</a></td>
                             <td>{{ \Illuminate\Support\Str::limit($t->title, 40) }}</td>
-                            <td>{{ $t->requester->name }}</td>
+                            <td>{{ $t->requester_name }}</td>
                             <td>{{ $t->assignee->name ?? '-' }}</td>
                             <td>{{ $t->resolved_at?->format('d M Y') }}</td>
                             <td class="text-end">

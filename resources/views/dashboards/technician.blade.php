@@ -43,7 +43,7 @@
                         <tr>
                             <td><a href="{{ route('tickets.show', $t) }}">{{ $t->ticket_number }}</a></td>
                             <td>{{ \Illuminate\Support\Str::limit($t->title, 40) }}</td>
-                            <td>{{ $t->requester->name }}</td>
+                                <td>{{ $t->requester_name }}</td>  
                             <td><span class="badge bg-{{ $t->priority->color() }}">{{ $t->priority->label() }}</span></td>
                             <td><span class="badge bg-{{ $t->status->color() }}">{{ $t->status->label() }}</span></td>
                         </tr>

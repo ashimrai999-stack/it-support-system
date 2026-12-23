@@ -289,3 +289,10 @@ body.login-page {
     .brand-title { font-size: 1.6rem; margin-top: 0; }
     .contact-grid { grid-template-columns: 1fr; }
 }
+
+/* Guest ticket pop-up */
+.hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.guest-modal-header { background: linear-gradient(90deg, #0b3d91, #1565c0); color: #fff; }
+.guest-success { text-align: center; padding: 1.5rem 1rem; }
+.guest-success .check { font-size: 3rem; color: #198754; }
+.guest-ticket-number { font-size: 1.8rem; font-weight: 700; color: #0b3d91; margin: .25rem 0 1rem; }
