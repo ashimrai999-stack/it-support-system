@@ -10,16 +10,16 @@ return new class extends Migration
      * Run the migrations.
      */
     public function up(): void
-{
-    Schema::create('work_logs', function (Blueprint $table) {
-        $table->id();
-        $table->foreignId('ticket_id')->constrained()->cascadeOnDelete();
-        $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
-        $table->text('description');
-        $table->unsignedSmallInteger('minutes_spent');
-        $table->timestamps();
-    });
-}
+    {
+        Schema::create('work_logs', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('ticket_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
+            $table->text('description');
+            $table->unsignedSmallInteger('minutes_spent');
+            $table->timestamps();
+        });
+    }
 
     /**
      * Reverse the migrations.

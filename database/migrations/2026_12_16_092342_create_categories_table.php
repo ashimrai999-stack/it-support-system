@@ -9,16 +9,16 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-  public function up(): void
-{
-    Schema::create('categories', function (Blueprint $table) {
-        $table->id();
-        $table->string('name', 100)->unique();
-        $table->text('description')->nullable();
-        $table->string('status', 20)->default('active');
-        $table->timestamps();
-    });
-}
+    public function up(): void
+    {
+        Schema::create('categories', function (Blueprint $table) {
+            $table->id();
+            $table->string('name', 100)->unique();
+            $table->text('description')->nullable();
+            $table->string('status', 20)->default('active');
+            $table->timestamps();
+        });
+    }
 
     /**
      * Reverse the migrations.

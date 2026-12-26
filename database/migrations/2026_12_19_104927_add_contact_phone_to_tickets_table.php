@@ -9,17 +9,17 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-  public function up(): void
-{
-    Schema::table('tickets', function (Blueprint $table) {
-        $table->string('contact_phone', 20)->nullable()->after('branch_id');
-    });
-}
+    public function up(): void
+    {
+        Schema::table('tickets', function (Blueprint $table) {
+            $table->string('contact_phone', 20)->nullable()->after('branch_id');
+        });
+    }
 
-public function down(): void
-{
-    Schema::table('tickets', function (Blueprint $table) {
-        $table->dropColumn('contact_phone');
-    });
-}
+    public function down(): void
+    {
+        Schema::table('tickets', function (Blueprint $table) {
+            $table->dropColumn('contact_phone');
+        });
+    }
 };
