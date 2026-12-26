@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use Illuminate\Support\Facades\DB;
+use App\Models\Ticket;
 
 class ReportService
 {
@@ -23,6 +24,35 @@ class ReportService
         'high' => '#ffc107',
         'critical' => '#dc3545',
     ];
+
+    // SLA numbers for the reports and the admin dashboard.
+    public function slaSummary(?string $from = null, ?string $to = null): array
+    {
+        $finished = $this->base($from, $to)
+            ->whereIn('status', ['resolved', 'closed'])
+            ->whereNotNull('resolution_due_at')
+            ->whereNotNull('resolved_at')
+            ->selectRaw('COUNT(*) as total, SUM(CASE WHEN resolved_at <= resolution_due_at THEN 1 ELSE 0 END) as met')
+            ->first();
+
+        $total = (int) ($finished->total ?? 0);
+        $met = (int) ($finished->met ?? 0);
+
+        $dates = function ($q) use ($from, $to) {
+            $q->when($from, fn ($w, $v) => $w->whereDate('created_at', '>=', $v))
+              ->when($to, fn ($w, $v) => $w->whereDate('created_at', '<=', $v));
+        };
+
+        return [
+            'finished' => $total,
+            'met' => $met,
+            'compliance' => $total > 0 ? round($met / $total * 100, 1) : null,
+            'overdue' => Ticket::query()->slaOverdue()->tap($dates)->count(),
+            'escalated' => Ticket::query()->whereNotNull('escalated_at')->tap($dates)->count(),
+        ];
+    }
+
+
 
     // Tickets created inside the date range (both dates are optional).
     private function base(?string $from, ?string $to)

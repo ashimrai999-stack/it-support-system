@@ -59,9 +59,11 @@ class TicketWorkflowService
                 throw new DomainException('Sorry, this ticket was just taken by someone else.');
             }
 
-            $locked->update([
+
+                        $locked->update([
                 'assigned_to' => $technician->id,
                 'status' => TicketStatus::Assigned,
+                'first_response_at' => $locked->first_response_at ?? now(),
             ]);
 
             $this->record(
@@ -87,7 +89,12 @@ class TicketWorkflowService
             }
 
             $this->transition($locked, TicketStatus::InProgress, $actor, 'Work started', [
+
                 'started_at' => $locked->started_at ?? now(),
+                'first_response_at' => $locked->first_response_at ?? now(),
+
+
+
             ]);
 
             return $locked;
@@ -105,7 +112,11 @@ class TicketWorkflowService
             }
 
             $this->transition($locked, TicketStatus::Resolved, $actor, 'Marked as resolved', [
+
                 'resolved_at' => now(),
+                                'first_response_at' => $locked->first_response_at ?? now(),
+
+
                 'resolution_notes' => $notes,
             ]);
 

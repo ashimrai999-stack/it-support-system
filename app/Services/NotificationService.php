@@ -47,7 +47,7 @@ class NotificationService
 
                         $this->send([$assignee], $ticket, "Ticket {$ref} was assigned to you", 'info');
                         $this->send([$previous], $ticket, "Ticket {$ref} was reassigned to someone else", 'secondary');
-                        $this->send([$requester], $ticket, "Your ticket {$ref} was assigned to " . ($assignee?->name ?? 'a technician'), 'info');
+                        $this->send([$requester], $ticket, "Your ticket {$ref} was assigned to ".($assignee?->name ?? 'a technician'), 'info');
                     }
                 }
                 break;
@@ -100,6 +100,32 @@ class NotificationService
             $ticket,
             "{$author->name} commented on {$ref}",
             'primary'
+        );
+    }
+
+        // A ticket has used most of its SLA time.
+    public function slaAtRisk(Ticket $ticket): void
+    {
+        $assignee = $ticket->assigned_to ? User::find($ticket->assigned_to) : null;
+
+        $this->send(
+            $assignee ? [$assignee] : $this->admins(),
+            $ticket,
+            "Ticket {$ticket->ticket_number} is close to its SLA deadline",
+            'warning'
+        );
+    }
+
+    // A ticket missed an SLA target and was escalated.
+    public function slaBreached(Ticket $ticket): void
+    {
+        $assignee = $ticket->assigned_to ? User::find($ticket->assigned_to) : null;
+
+        $this->send(
+            [$assignee, ...$this->admins()],
+            $ticket,
+            "SLA breached on {$ticket->ticket_number}. The ticket was escalated.",
+            'danger'
         );
     }
 

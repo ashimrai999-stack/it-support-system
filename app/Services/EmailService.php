@@ -78,7 +78,7 @@ class EmailService
                     $send($fresh);
                 }
             } catch (Throwable $e) {
-                Log::error('Ticket email failed: ' . $e->getMessage());
+                Log::error('Ticket email failed: '.$e->getMessage());
             }
         });
     }
@@ -117,7 +117,7 @@ class EmailService
             Mail::to($email)->send($mail);
         } catch (Throwable $e) {
             // A mail problem must never break the ticket action.
-            Log::error("Email to {$email} failed: " . $e->getMessage());
+            Log::error("Email to {$email} failed: ".$e->getMessage());
         }
     }
 }

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Services\SlaService;
 
 class Ticket extends Model
 {
@@ -32,6 +33,12 @@ class Ticket extends Model
         'cancelled_at',
         'resolution_notes',
         'cancellation_reason',
+                'response_due_at',
+        'resolution_due_at',
+        'first_response_at',
+        'sla_warned_at',
+        'sla_breached_at',
+        'escalated_at',
     ];
 
     protected function casts(): array
@@ -44,6 +51,12 @@ class Ticket extends Model
             'resolved_at' => 'datetime',
             'closed_at' => 'datetime',
             'cancelled_at' => 'datetime',
+                        'response_due_at' => 'datetime',
+            'resolution_due_at' => 'datetime',
+            'first_response_at' => 'datetime',
+            'sla_warned_at' => 'datetime',
+            'sla_breached_at' => 'datetime',
+            'escalated_at' => 'datetime',
         ];
     }
 
@@ -115,7 +128,112 @@ class Ticket extends Model
         return $this->requester?->email;
     }
 
+
+
+    
+
+        protected static function booted(): void
+    {
+        // Every new ticket gets its SLA due dates from the policy of its priority.
+        static::creating(function (Ticket $ticket) {
+            app(SlaService::class)->applyDueDates($ticket);
+        });
+    }
+
+    // Active tickets that are past a due time (response missed, or resolution late).
+    public function scopeSlaOverdue(Builder $query): Builder
+    {
+        $now = now();
+
+        return $query
+            ->whereIn('status', SlaService::ACTIVE)
+            ->whereNotNull('resolution_due_at')
+            ->where(function ($q) use ($now) {
+                $q->where('resolution_due_at', '<', $now)
+                  ->orWhere(function ($w) use ($now) {
+                      $w->whereNull('first_response_at')->where('response_due_at', '<', $now);
+                  });
+            });
+    }
+
+    // Queues: unfinished tickets first, escalated ones on top, then by priority and deadline.
+    public function scopeUrgentFirst(Builder $query): Builder
+    {
+        return $query
+            ->orderByRaw("CASE WHEN status IN ('open', 'assigned', 'in_progress') THEN 0 ELSE 1 END")
+            ->orderByRaw('CASE WHEN escalated_at IS NULL THEN 1 ELSE 0 END')
+            ->orderByRaw("FIELD(priority, 'critical', 'high', 'medium', 'low')")
+            ->orderByRaw('CASE WHEN resolution_due_at IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('resolution_due_at')
+            ->orderByDesc('id');
+    }
+
+    // null (no SLA), met, missed, breached, at_risk or on_track
+    public function slaState(): ?string
+    {
+        if ($this->resolution_due_at === null || $this->status === TicketStatus::Cancelled) {
+            return null;
+        }
+
+        if (in_array($this->status, [TicketStatus::Resolved, TicketStatus::Closed], true)) {
+            $finished = $this->resolved_at ?? $this->closed_at;
+
+            if ($finished === null) {
+                return null;
+            }
+
+            return $finished->lte($this->resolution_due_at) ? 'met' : 'missed';
+        }
+
+        $now = now();
+
+        $responseMissed = $this->first_response_at === null
+            && $this->response_due_at !== null
+            && $now->gt($this->response_due_at);
+
+        if ($now->gt($this->resolution_due_at) || $responseMissed) {
+            return 'breached';
+        }
+
+        if ($this->created_at !== null) {
+            if ($this->usedShare($this->created_at, $this->resolution_due_at, $now) >= SlaService::WARN_AT) {
+                return 'at_risk';
+            }
+
+            if ($this->first_response_at === null && $this->response_due_at !== null
+                && $this->usedShare($this->created_at, $this->response_due_at, $now) >= SlaService::WARN_AT) {
+                return 'at_risk';
+            }
+        }
+
+        return 'on_track';
+    }
+
+    // How much of the target time has been used, as a whole percent.
+    public function slaUsedPercent(): ?int
+    {
+        if ($this->resolution_due_at === null || $this->created_at === null) {
+            return null;
+        }
+
+        $share = $this->usedShare($this->created_at, $this->resolution_due_at, now());
+
+        if ($this->first_response_at === null && $this->response_due_at !== null) {
+            $share = max($share, $this->usedShare($this->created_at, $this->response_due_at, now()));
+        }
+
+        return (int) round(min($share, 9.99) * 100);
+    }
+
+    private function usedShare($start, $due, $now): float
+    {
+        $window = $due->timestamp - $start->timestamp;
+
+        return $window > 0 ? ($now->timestamp - $start->timestamp) / $window : 1.0;
+    }
+
     // Search and filters used by the ticket list
+  
     public function scopeFilter(Builder $query, array $filters): Builder
     {
         return $query
@@ -128,6 +246,10 @@ class Ticket extends Model
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filters['priority'] ?? null, fn ($q, $v) => $q->where('priority', $v))
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
-            ->when($filters['branch_id'] ?? null, fn ($q, $v) => $q->where('branch_id', $v));
+            ->when($filters['branch_id'] ?? null, fn ($q, $v) => $q->where('branch_id', $v))
+            ->when(($filters['sla'] ?? null) === 'overdue', fn ($q) => $q->slaOverdue());
     }
+
+
+
 }

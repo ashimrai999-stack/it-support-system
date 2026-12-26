@@ -21,6 +21,10 @@ use App\Http\Controllers\TicketWorkController;
 use App\Http\Controllers\TicketWorkflowController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\SlaPolicyController;
+use App\Http\Controllers\TicketTriageController;
+
+
 
 // Redirect visitors to login and authenticated users to home
 Route::get('/', function () {
@@ -118,6 +122,11 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:admin,requester')
         ->name('tickets.cancel');
 
+
+    Route::post('/tickets/{ticket}/triage', [TicketTriageController::class, 'update'])
+        ->middleware('role:admin,technician')->name('tickets.triage');
+
+
     // Comments and attachments
     Route::post('/tickets/{ticket}/comments', [TicketCommentController::class, 'store'])
         ->middleware('throttle:30,1')
@@ -156,6 +165,10 @@ Route::middleware('auth')->group(function () {
         // Audit logs and reports
         Route::get('audit-logs', [AuditLogController::class, 'index'])
             ->name('audit-logs.index');
+
+
+        Route::get('sla-policies', [SlaPolicyController::class, 'edit'])->name('sla.edit');
+        Route::put('sla-policies', [SlaPolicyController::class, 'update'])->name('sla.update');
 
         Route::get('reports', [ReportController::class, 'index'])
             ->name('reports.index');
