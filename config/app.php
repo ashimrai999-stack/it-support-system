@@ -65,8 +65,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
-
+    'timezone' => env('APP_TIMEZONE', 'Asia/Kathmandu'),
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
