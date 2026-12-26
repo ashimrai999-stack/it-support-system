@@ -28,6 +28,9 @@
                 ['Categories', 'admin.categories.index', ['admin.categories.*'], 'bi-tags'],
                 ['Help Desk', 'admin.articles.index', ['admin.articles.*', 'admin.help-settings.*', 'help.*'], 'bi-life-preserver'],
                 ['Audit Log', 'admin.audit-logs.index', ['admin.audit-logs.*'], 'bi-shield-check'],
+                ['SLA', 'admin.sla.edit', ['admin.sla.*'], 'bi-stopwatch'],
+
+
             ];
         } elseif (auth()->user()->isTechnician()) {
             $links = [

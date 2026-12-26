@@ -18,7 +18,7 @@ class BranchController extends Controller
 
     public function create()
     {
-        return view('admin.branches.form', ['branch' => new Branch()]);
+        return view('admin.branches.form', ['branch' => new Branch]);
     }
 
     public function store(Request $request)
@@ -54,11 +54,11 @@ class BranchController extends Controller
     private function validated(Request $request, ?Branch $branch = null): array
     {
         return $request->validate([
-            'name'    => ['required', 'string', 'max:100'],
-            'code'    => ['required', 'string', 'max:10', Rule::unique('branches', 'code')->ignore($branch)],
+            'name' => ['required', 'string', 'max:100'],
+            'code' => ['required', 'string', 'max:10', Rule::unique('branches', 'code')->ignore($branch)],
             'address' => ['nullable', 'string', 'max:255'],
-            'phone'   => ['nullable', 'string', 'max:20'],
-            'status'  => ['required', Rule::in(['active', 'inactive'])],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
     }
 }

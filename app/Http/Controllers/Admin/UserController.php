@@ -18,7 +18,7 @@ class UserController extends Controller
             ->when($request->search, function ($q, $search) {
                 $q->where(function ($w) use ($search) {
                     $w->where('name', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%");
+                        ->orWhere('email', 'like', "%{$search}%");
                 });
             })
             ->when($request->role, fn ($q, $v) => $q->where('role', $v))
@@ -33,7 +33,7 @@ class UserController extends Controller
     public function create()
     {
         return view('admin.users.form', [
-            'user' => new User(),
+            'user' => new User,
             'branches' => $this->branches(),
         ]);
     }
@@ -102,7 +102,7 @@ class UserController extends Controller
 
         $user->update(['status' => $user->isActive() ? 'inactive' : 'active']);
 
-        return back()->with('success', 'User is now ' . $user->status . '.');
+        return back()->with('success', 'User is now '.$user->status.'.');
     }
 
     private function branches()
@@ -113,13 +113,13 @@ class UserController extends Controller
     private function validated(Request $request, ?User $user = null): array
     {
         $data = $request->validate([
-            'name'      => ['required', 'string', 'max:255'],
-            'email'     => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user)],
-            'phone'     => ['nullable', 'string', 'max:20'],
-            'role'      => ['required', Rule::enum(Role::class)],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user)],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'role' => ['required', Rule::enum(Role::class)],
             'branch_id' => ['required', Rule::exists('branches', 'id')],
-            'status'    => ['required', Rule::in(['active', 'inactive'])],
-            'password'  => [$user ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
+            'status' => ['required', Rule::in(['active', 'inactive'])],
+            'password' => [$user ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
         ]);
 
         // On edit, an empty password means "keep the old one".

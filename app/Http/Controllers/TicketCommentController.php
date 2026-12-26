@@ -25,6 +25,11 @@ class TicketCommentController extends Controller
             'is_internal' => $internal,
         ]);
 
+        // The first public reply from staff counts as the "first response" for the SLA.
+        if (! $internal && ! $request->user()->isRequester() && $ticket->first_response_at === null) {
+            $ticket->forceFill(['first_response_at' => now()])->saveQuietly();
+        }
+
         return back()->with('success', $internal ? 'Internal note added.' : 'Comment added.');
     }
 }

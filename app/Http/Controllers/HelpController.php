@@ -21,7 +21,7 @@ class HelpController extends Controller
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($w) use ($search) {
                     $w->where('title', 'like', "%{$search}%")
-                      ->orWhere('body', 'like', "%{$search}%");
+                        ->orWhere('body', 'like', "%{$search}%");
                 });
             })
             ->when($category !== '', fn ($q) => $q->where('category', $category))

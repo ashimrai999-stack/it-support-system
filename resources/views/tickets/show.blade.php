@@ -132,6 +132,46 @@
             </div>
         </div>
     @endcan
+    @can('triage', $ticket)
+        @php
+            $triageCategories = $categories->contains('id', $ticket->category_id)
+                ? $categories
+                : $categories->push($ticket->category)->sortBy('name');
+        @endphp
+        <div class="card mb-3">
+            <div class="card-header">Re-triage (priority and category)</div>
+            <div class="card-body">
+                <form method="POST" action="{{ route('tickets.triage', $ticket) }}" class="row g-2">
+                    @csrf
+                    <div class="col-md-4">
+                        <select name="priority" class="form-select @error('priority') is-invalid @enderror" required>
+                            @foreach (\App\Enums\TicketPriority::cases() as $p)
+                                <option value="{{ $p->value }}" @selected(old('priority', $ticket->priority->value) === $p->value)>
+                                    {{ $p->label() }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('priority') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="col-md-5">
+                        <select name="category_id" class="form-select @error('category_id') is-invalid @enderror" required>
+                            @foreach ($triageCategories as $c)
+                                <option value="{{ $c->id }}" @selected((string) old('category_id', $ticket->category_id) === (string) $c->id)>
+                                    {{ $c->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('category_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button class="btn btn-outline-primary">Save</button>
+                    </div>
+                    <div class="form-text">Changing the priority recalculates the SLA deadlines from the time the ticket was created.</div>
+                </form>
+            </div>
+        </div>
+    @endcan
+
 
     {{-- ===== Result notices ===== --}}
     @if ($ticket->resolution_notes && in_array($ticket->status->value, ['resolved', 'closed'], true))
@@ -201,6 +241,25 @@
                     {{ $ticket->branch?->name ?? '-' }}
                     @if ($ticket->branch) ({{ $ticket->branch->code }}) @endif
                 </dd>
+                                @unless (auth()->user()->isRequester())
+                    @if ($ticket->resolution_due_at)
+                        <dt class="col-sm-3">SLA</dt>
+                        <dd class="col-sm-9">
+                            @include('partials.sla-badge', ['ticket' => $ticket])
+                            <div class="small text-muted mt-1">
+                                First response by {{ $ticket->response_due_at?->format('d M, h:i A') }}
+                                @if ($ticket->first_response_at)
+                                    (done {{ $ticket->first_response_at->format('d M, h:i A') }})
+                                @endif
+                                <br>
+                                Resolve by {{ $ticket->resolution_due_at->format('d M, h:i A') }}
+                                @if (in_array($ticket->status->value, ['open', 'assigned', 'in_progress'], true))
+                                    ({{ $ticket->resolution_due_at->diffForHumans() }})
+                                @endif
+                            </div>
+                        </dd>
+                    @endif
+                @endunless
 
                 <dt class="col-sm-3">Category</dt>
                 <dd class="col-sm-9">{{ $ticket->category->name }}</dd>
@@ -364,11 +423,14 @@
     <div class="card mb-3">
         <div class="card-header">Status history</div>
         <ul class="list-group list-group-flush">
-            @forelse ($ticket->histories as $h)
+                        @forelse ($ticket->histories as $h)
+                @continue(auth()->user()->isRequester() && $h->from_status === $h->to_status && $h->changed_by === null)
+
                 <li class="list-group-item">
                     <div class="d-flex justify-content-between">
                         <div>
-                            @if ($h->from_status)
+                            @if ($h->from_status && $h->from_status !== $h->to_status)
+
                                 <span class="badge bg-{{ $h->from_status->color() }}">{{ $h->from_status->label() }}</span>
                                 &rarr;
                             @endif

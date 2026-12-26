@@ -13,11 +13,13 @@ class ReportController extends Controller
     public function index(Request $request, ReportService $reports)
     {
         [$from, $to] = $this->range($request);
+        
 
         return view('admin.reports.index', [
             'summary' => $reports->summary($from, $to),
             'charts' => $reports->charts($from, $to),
             'workload' => $reports->technicianWorkload($from, $to),
+            'sla' => $reports->slaSummary($from, $to),
         ]);
     }
 
@@ -25,7 +27,7 @@ class ReportController extends Controller
     {
         [$from, $to] = $this->range($request);
 
-        $filename = 'tickets-' . now()->format('Ymd-His') . '.csv';
+        $filename = 'tickets-'.now()->format('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($from, $to) {
             $out = fopen('php://output', 'w');
@@ -76,6 +78,6 @@ class ReportController extends Controller
     {
         $value = (string) $value;
 
-        return preg_match('/^[=+\-@\t\r]/', $value) ? "'" . $value : $value;
+        return preg_match('/^[=+\-@\t\r]/', $value) ? "'".$value : $value;
     }
 }

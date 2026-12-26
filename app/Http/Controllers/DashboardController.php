@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+
+
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\WorkLog;
@@ -22,7 +24,7 @@ class DashboardController extends Controller
         $unassigned = Ticket::with(['requester', 'category', 'branch'])
             ->where('status', TicketStatus::Open)
             ->whereNull('assigned_to')
-            ->oldest()
+            ->urgentFirst()
             ->limit(10)
             ->get();
 
@@ -31,6 +33,7 @@ class DashboardController extends Controller
             'unassigned' => $unassigned,
             'summary' => $reports->summary(),
             'charts' => $reports->charts(null, null, false),
+            'sla' => $reports->slaSummary(),
         ]);
     }
 
@@ -41,27 +44,37 @@ class DashboardController extends Controller
         // Tickets assigned to me that are still being handled
         $assigned = Ticket::with(['category', 'requester'])
             ->where('assigned_to', $user->id)
-            ->whereIn('status', [TicketStatus::Assigned, TicketStatus::InProgress])
-            ->latest()
+            ->whereIn('status', [
+                TicketStatus::Assigned,
+                TicketStatus::InProgress
+            ])
+            ->urgentFirst()
             ->get();
 
         // Open tickets nobody has taken yet
         $available = Ticket::with(['category', 'requester', 'branch'])
             ->where('status', TicketStatus::Open)
             ->whereNull('assigned_to')
-            ->latest()
+            ->urgentFirst()
             ->limit(20)
             ->get();
 
         $stats = [
             'active' => $assigned->count(),
-            'resolved' => Ticket::where('assigned_to', $user->id)->whereNotNull('resolved_at')->count(),
+            'resolved' => Ticket::where('assigned_to', $user->id)
+                ->whereNotNull('resolved_at')
+                ->count(),
+
             'minutes_month' => (int) WorkLog::where('user_id', $user->id)
                 ->where('created_at', '>=', now()->startOfMonth())
                 ->sum('minutes_spent'),
         ];
 
-        return view('dashboards.technician', compact('assigned', 'available', 'stats'));
+        return view('dashboards.technician', compact(
+            'assigned',
+            'available',
+            'stats'
+        ));
     }
 
     public function requester()
@@ -75,7 +88,13 @@ class DashboardController extends Controller
 
         $stats = [
             'total' => (int) $counts->sum(),
-            'active' => (int) (($counts['open'] ?? 0) + ($counts['assigned'] ?? 0) + ($counts['in_progress'] ?? 0)),
+
+            'active' => (int) (
+                ($counts['open'] ?? 0) +
+                ($counts['assigned'] ?? 0) +
+                ($counts['in_progress'] ?? 0)
+            ),
+
             'resolved' => (int) ($counts['resolved'] ?? 0),
             'closed' => (int) ($counts['closed'] ?? 0),
         ];

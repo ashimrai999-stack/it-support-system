@@ -7,7 +7,7 @@
     // The status picked in the dropdown (ignored if it is not a real status).
     $statusFilter = is_string(request('status')) ? \App\Enums\TicketStatus::tryFrom(request('status')) : null;
 
-    $hasFilters = collect(['search', 'status', 'priority', 'category_id', 'branch_id'])
+    $hasFilters = collect(['search', 'status', 'priority', 'category_id', 'branch_id', 'sla'])
         ->contains(fn ($key) => request()->filled($key));
 @endphp
 
@@ -59,6 +59,12 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="col-md-2">
+                    <select name="sla" class="form-select" onchange="this.form.submit()" aria-label="SLA">
+                        <option value="">All SLA</option>
+                        <option value="overdue" @selected(request('sla') === 'overdue')>Overdue (SLA)</option>
+                    </select>
+                </div>
             @endunless
             <div class="col-md-1 d-grid">
                 <button class="btn btn-outline-primary">Filter</button>
@@ -100,6 +106,7 @@
                         <th>Priority</th>
                         <th>Status</th>
                         @unless ($isRequester)
+                            <th>SLA</th>
                             <th>Requester</th>
                         @endunless
                         <th>Ticket branch</th>
@@ -117,6 +124,7 @@
                             <td><span class="badge bg-{{ $ticket->priority->color() }}">{{ $ticket->priority->label() }}</span></td>
                             <td><span class="badge bg-{{ $ticket->status->color() }}">{{ $ticket->status->label() }}</span></td>
                             @unless ($isRequester)
+                                <td>@include('partials.sla-badge', ['ticket' => $ticket])</td>
                                 {{-- Email and phone are shown inside the ticket, not in this list --}}
                                 <td>
                                     {{ $ticket->requester_name }}
@@ -144,7 +152,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="text-center text-muted py-4">
+                            <td colspan="{{ $isRequester ? 9 : 11 }}" class="text-center text-muted py-4">
                                 No {{ $statusFilter ? $statusFilter->label() . ' ' : '' }}tickets found.
                             </td>
                         </tr>

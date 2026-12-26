@@ -18,7 +18,7 @@ class CategoryController extends Controller
 
     public function create()
     {
-        return view('admin.categories.form', ['category' => new Category()]);
+        return view('admin.categories.form', ['category' => new Category]);
     }
 
     public function store(Request $request)
@@ -41,22 +41,22 @@ class CategoryController extends Controller
     }
 
     public function destroy(Category $category)
-{
-    if ($category->tickets()->exists()) {
-        return back()->with('error', 'This category has tickets. Set it to inactive instead of deleting.');
+    {
+        if ($category->tickets()->exists()) {
+            return back()->with('error', 'This category has tickets. Set it to inactive instead of deleting.');
+        }
+
+        $category->delete();
+
+        return back()->with('success', 'Category deleted.');
     }
-
-    $category->delete();
-
-    return back()->with('success', 'Category deleted.');
-}
 
     private function validated(Request $request, ?Category $category = null): array
     {
         return $request->validate([
-            'name'        => ['required', 'string', 'max:100', Rule::unique('categories', 'name')->ignore($category)],
+            'name' => ['required', 'string', 'max:100', Rule::unique('categories', 'name')->ignore($category)],
             'description' => ['nullable', 'string', 'max:500'],
-            'status'      => ['required', Rule::in(['active', 'inactive'])],
+            'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
     }
 }

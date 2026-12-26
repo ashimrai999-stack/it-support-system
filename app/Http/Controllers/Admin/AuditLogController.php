@@ -9,8 +9,8 @@ use Illuminate\Http\Request;
 
 class AuditLogController extends Controller
 {
+    private const MODELS = ['Ticket', 'User', 'Branch', 'Category', 'Comment', 'WorkLog', 'Attachment', 'Article', 'Setting'];
 
-private const MODELS = ['Ticket', 'User', 'Branch', 'Category', 'Comment', 'WorkLog', 'Attachment', 'Article', 'Setting'];
     private const ACTIONS = ['created', 'updated', 'deleted', 'login', 'logout', 'login_failed'];
 
     public function index(Request $request)
@@ -25,7 +25,7 @@ private const MODELS = ['Ticket', 'User', 'Branch', 'Category', 'Comment', 'Work
             ->when($request->input('user_id'), fn ($q, $v) => $q->where('user_id', $v))
             ->when(
                 in_array($request->input('model'), self::MODELS, true),
-                fn ($q) => $q->where('auditable_type', 'App\\Models\\' . $request->input('model'))
+                fn ($q) => $q->where('auditable_type', 'App\\Models\\'.$request->input('model'))
             )
             ->when($request->input('from'), fn ($q, $v) => $q->whereDate('created_at', '>=', $v))
             ->when($request->input('to'), fn ($q, $v) => $q->whereDate('created_at', '<=', $v))

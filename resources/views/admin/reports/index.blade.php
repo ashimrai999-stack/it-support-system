@@ -59,7 +59,30 @@
             </div></div>
         </div>
     </div>
-
+    {{-- SLA --}}
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4">
+            <div class="card text-center h-100"><div class="card-body">
+                <div class="fs-2 fw-semibold">{{ $sla['compliance'] !== null ? $sla['compliance'] . '%' : '-' }}</div>
+                <div class="text-muted">SLA compliance</div>
+                <div class="small text-muted">{{ $sla['met'] }} of {{ $sla['finished'] }} finished tickets on time</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-4">
+            <a href="{{ route('tickets.index', ['sla' => 'overdue']) }}" class="stat-link">
+                <div class="card text-center h-100"><div class="card-body">
+                    <div class="fs-2 fw-semibold text-danger">{{ $sla['overdue'] }}</div>
+                    <div class="text-muted">Overdue now</div>
+                </div></div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="card text-center h-100"><div class="card-body">
+                <div class="fs-2 fw-semibold">{{ $sla['escalated'] }}</div>
+                <div class="text-muted">Escalated</div>
+            </div></div>
+        </div>
+    </div>
     @include('partials.charts', ['charts' => $charts])
 
     {{-- Technician workload --}}

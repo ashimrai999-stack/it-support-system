@@ -19,7 +19,7 @@ class ArticleController extends Controller
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($w) use ($search) {
                     $w->where('title', 'like', "%{$search}%")
-                      ->orWhere('category', 'like', "%{$search}%");
+                        ->orWhere('category', 'like', "%{$search}%");
                 });
             })
             ->when(
@@ -40,7 +40,7 @@ class ArticleController extends Controller
     public function create()
     {
         return view('admin.articles.form', [
-            'article' => new Article(),
+            'article' => new Article,
             'categories' => $this->categories(),
         ]);
     }

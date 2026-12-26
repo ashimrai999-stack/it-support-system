@@ -21,7 +21,7 @@ class TicketController extends Controller
 
         // Only plain text values are accepted as filters.
         $filters = array_filter(
-            $request->only(['search', 'status', 'priority', 'category_id', 'branch_id']),
+            $request->only(['search', 'status', 'priority', 'category_id', 'branch_id', 'sla']),
             'is_string'
         );
 
@@ -33,7 +33,7 @@ class TicketController extends Controller
         $tickets = Ticket::with(['requester.branch', 'category', 'branch', 'assignee.branch'])
             ->when($user->isRequester(), fn ($q) => $q->where('requester_id', $user->id))
             ->filter($filters)
-            ->latest()
+            ->urgentFirst()
             ->paginate(10)
             ->withQueryString();
 
@@ -121,6 +121,10 @@ class TicketController extends Controller
             ? collect()
             : AuditLog::with('user')->where('ticket_id', $ticket->id)->latest('id')->limit(50)->get();
 
-        return view('tickets.show', compact('ticket', 'comments', 'technicians', 'activity'));
-    }
+        $categories = Category::where('status', 'active')->orderBy('name')->get();
+
+        return view('tickets.show', compact('ticket', 'comments', 'technicians', 'activity', 'categories'));
+
+
+            }
 }
