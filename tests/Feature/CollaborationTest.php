@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Enums\TicketStatus;
 use App\Models\Attachment;
+use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -16,7 +17,9 @@ class CollaborationTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private User $tech;
+
     private User $requester;
 
     protected function setUp(): void
@@ -28,7 +31,7 @@ class CollaborationTest extends TestCase
         $this->requester = $this->makeUser(Role::Requester);
     }
 
-    private function assignedTicket(): \App\Models\Ticket
+    private function assignedTicket(): Ticket
     {
         return $this->makeTicket($this->requester, [
             'status' => TicketStatus::InProgress,

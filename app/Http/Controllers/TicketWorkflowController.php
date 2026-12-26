@@ -11,6 +11,8 @@ use Illuminate\Validation\Rule;
 
 class TicketWorkflowController extends Controller
 {
+    private const TAKEN = 'Sorry, this ticket was just taken by someone else.';
+
     public function assign(Request $request, Ticket $ticket, TicketWorkflowService $workflow)
     {
         $this->authorize('assign', $ticket);
@@ -35,7 +37,10 @@ class TicketWorkflowController extends Controller
 
     public function claim(Request $request, Ticket $ticket, TicketWorkflowService $workflow)
     {
-        $this->authorize('claim', $ticket);
+        // A technician who loses the race sees a friendly message, not a bare 403 page.
+        if (! $request->user()->can('claim', $ticket)) {
+            return redirect()->route('technician.dashboard')->with('error', self::TAKEN);
+        }
 
         try {
             $workflow->claim($ticket, $request->user());

@@ -13,7 +13,9 @@ class WorkflowTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private User $tech;
+
     private User $requester;
 
     protected function setUp(): void
@@ -50,7 +52,9 @@ class WorkflowTest extends TestCase
         $other = $this->makeUser(Role::Technician);
 
         $this->actingAs($this->tech)->post(route('tickets.claim', $ticket))->assertRedirect();
-        $this->actingAs($other)->post(route('tickets.claim', $ticket))->assertForbidden();
+        $this->actingAs($other)->post(route('tickets.claim', $ticket))
+            ->assertRedirect(route('technician.dashboard'))
+            ->assertSessionHas('error', 'Sorry, this ticket was just taken by someone else.');
 
         $this->assertEquals($this->tech->id, $ticket->fresh()->assigned_to);
     }

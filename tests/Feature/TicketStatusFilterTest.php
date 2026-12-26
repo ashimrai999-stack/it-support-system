@@ -14,7 +14,9 @@ class TicketStatusFilterTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private User $tech;
+
     private User $requester;
 
     // Title that belongs to each status.

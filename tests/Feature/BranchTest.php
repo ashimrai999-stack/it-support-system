@@ -55,7 +55,7 @@ class BranchTest extends TestCase
         $this->actingAs($employee)->get(route('tickets.create'))
             ->assertOk()
             ->assertSee('Dharan Branch (DHR)')
-            ->assertSee('value="' . $dharan->id . '" selected', false);
+            ->assertSee('value="'.$dharan->id.'" selected', false);
     }
 
     public function test_the_ticket_saves_the_chosen_branch(): void
