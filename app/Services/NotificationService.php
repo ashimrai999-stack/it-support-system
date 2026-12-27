@@ -103,8 +103,6 @@ class NotificationService
         );
     }
 
-
-
     // A ticket went back to the queue because its technician left.
     public function ticketReturnedToQueue(Ticket $ticket, User $technician): void
     {
@@ -115,7 +113,6 @@ class NotificationService
             'warning'
         );
     }
-
 
     // A ticket has used most of its SLA time.
     public function slaAtRisk(Ticket $ticket): void

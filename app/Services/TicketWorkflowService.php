@@ -46,9 +46,6 @@ class TicketWorkflowService
         });
     }
 
-
-
-    
     // Technician claims an open, unassigned ticket.
     public function claim(Ticket $ticket, User $technician): Ticket
     {
@@ -57,8 +54,6 @@ class TicketWorkflowService
         return DB::transaction(function () use ($ticket, $technician) {
             $locked = $this->lock($ticket);
 
-
-
             if ($locked->assigned_to !== null) {
                 throw new DomainException('Sorry, this ticket was just taken by someone else.');
             }
@@ -66,8 +61,6 @@ class TicketWorkflowService
             if ($locked->status !== TicketStatus::Open) {
                 throw new DomainException("This ticket is now {$locked->status->label()} and can no longer be claimed.");
             }
-
-
 
             $locked->update([
                 'assigned_to' => $technician->id,
@@ -86,7 +79,6 @@ class TicketWorkflowService
             return $locked;
         });
     }
-
 
     // A technician was deactivated or given another role: hand every unfinished ticket back to the queue.
     public function releaseFrom(User $technician, User $actor): int
@@ -132,7 +124,6 @@ class TicketWorkflowService
 
         return $count;
     }
-
 
     // Assigned technician starts working: Assigned -> In Progress.
     public function start(Ticket $ticket, User $actor): Ticket

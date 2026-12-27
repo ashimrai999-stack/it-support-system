@@ -14,7 +14,9 @@ class ReviewThreeFixesTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private User $tech;
+
     private User $requester;
 
     protected function setUp(): void

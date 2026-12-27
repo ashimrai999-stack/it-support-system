@@ -101,7 +101,7 @@ class UserController extends Controller
 
         return redirect()->route('admin.users.index')->with(
             'success',
-            'User updated.' . ($released ? " {$released} ticket(s) went back to the queue." : '')
+            'User updated.'.($released ? " {$released} ticket(s) went back to the queue." : '')
         );
     }
 
@@ -120,8 +120,8 @@ class UserController extends Controller
             ? $workflow->releaseFrom($user, $request->user())
             : 0;
 
-        return back()->with('success', 'User is now ' . $user->status . '.'
-            . ($released ? " {$released} ticket(s) went back to the queue." : ''));
+        return back()->with('success', 'User is now '.$user->status.'.'
+            .($released ? " {$released} ticket(s) went back to the queue." : ''));
     }
 
     private function branches()
