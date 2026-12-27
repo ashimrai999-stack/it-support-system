@@ -103,6 +103,20 @@ class NotificationService
         );
     }
 
+
+
+    // A ticket went back to the queue because its technician left.
+    public function ticketReturnedToQueue(Ticket $ticket, User $technician): void
+    {
+        $this->send(
+            $this->admins(),
+            $ticket,
+            "Ticket {$ticket->ticket_number} went back to the queue because {$technician->name} is no longer available",
+            'warning'
+        );
+    }
+
+
     // A ticket has used most of its SLA time.
     public function slaAtRisk(Ticket $ticket): void
     {

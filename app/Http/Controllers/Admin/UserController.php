@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\User;
 use App\Services\EmailService;
+use App\Services\TicketWorkflowService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -51,8 +52,7 @@ class UserController extends Controller
         // The email contains the login and the temporary password.
         $email->accountCreated($user, $data['password']);
 
-        return redirect()->route('admin.users.index')
-            ->with('success', 'User created. The login details were emailed; they must change the password at first login.');
+        return redirect()->route('admin.users.index')->with('success', 'User created.');
     }
 
     public function edit(User $user)
@@ -63,7 +63,7 @@ class UserController extends Controller
         ]);
     }
 
-    public function update(Request $request, User $user, EmailService $email)
+    public function update(Request $request, User $user, EmailService $email, TicketWorkflowService $workflow)
     {
         $data = $this->validated($request, $user);
         $isSelf = $user->is($request->user());
@@ -76,6 +76,9 @@ class UserController extends Controller
 
         $newPassword = $data['password'] ?? null;
 
+        // Remember this BEFORE the user is changed.
+        $wasActiveTechnician = $user->isTechnician() && $user->isActive();
+
         $user->fill($data);
 
         // A password set by the admin for someone else is temporary.
@@ -85,24 +88,40 @@ class UserController extends Controller
 
         $user->save();
 
+        // A technician who was deactivated or given another role must not keep their tickets.
+        $released = ($wasActiveTechnician && ! ($user->isTechnician() && $user->isActive()))
+            ? $workflow->releaseFrom($user, $request->user())
+            : 0;
+
         if ($newPassword) {
             // Someone else's password: email it as a temporary password.
             // The admin's own password: alert only, never the password.
             $email->passwordChanged($user, byAdmin: ! $isSelf, temporaryPassword: $isSelf ? null : $newPassword);
         }
 
-        return redirect()->route('admin.users.index')->with('success', 'User updated.');
+        return redirect()->route('admin.users.index')->with(
+            'success',
+            'User updated.' . ($released ? " {$released} ticket(s) went back to the queue." : '')
+        );
     }
 
-    public function toggleStatus(Request $request, User $user)
+    public function toggleStatus(Request $request, User $user, TicketWorkflowService $workflow)
     {
         if ($user->is($request->user())) {
             return back()->with('error', 'You cannot deactivate your own account.');
         }
 
+        $wasActive = $user->isActive();
+
         $user->update(['status' => $user->isActive() ? 'inactive' : 'active']);
 
-        return back()->with('success', 'User is now '.$user->status.'.');
+        // A technician who is switched off must not keep tickets that nobody can work on.
+        $released = ($wasActive && ! $user->isActive() && $user->isTechnician())
+            ? $workflow->releaseFrom($user, $request->user())
+            : 0;
+
+        return back()->with('success', 'User is now ' . $user->status . '.'
+            . ($released ? " {$released} ticket(s) went back to the queue." : ''));
     }
 
     private function branches()
