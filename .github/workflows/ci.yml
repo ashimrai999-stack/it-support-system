@@ -22,11 +22,13 @@ jobs:
           --health-timeout=5s
           --health-retries=10
 
+    # The database NAME is not set here on purpose. Each step below sets its own,
+    # because a value set here would override phpunit.xml and the tests would
+    # refuse to run on the real database.
     env:
       DB_CONNECTION: mysql
       DB_HOST: 127.0.0.1
       DB_PORT: 3306
-      DB_DATABASE: it_support_db
       DB_USERNAME: root
       DB_PASSWORD: root
 
@@ -51,10 +53,14 @@ jobs:
       - name: Create the test database
         run: mysql -h 127.0.0.1 -uroot -proot -e "CREATE DATABASE IF NOT EXISTS it_support_test"
 
-      - name: Fresh install (migrate and seed)
+      - name: Fresh install (migrate and seed the app database)
+        env:
+          DB_DATABASE: it_support_db
         run: php artisan migrate:fresh --seed --force
 
-      - name: Tests
+      - name: Tests (on the separate test database)
+        env:
+          DB_DATABASE: it_support_test
         run: php artisan test
 
       - name: Code style

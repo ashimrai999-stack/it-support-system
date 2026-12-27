@@ -12,6 +12,25 @@ class QuickFixesTest extends TestCase
 {
     use RefreshDatabase;
 
+
+    // The CI workflow must never point the tests at the real database.
+    public function test_the_ci_workflow_runs_the_tests_on_the_test_database(): void
+    {
+        $yaml = file_get_contents(base_path('.github/workflows/ci.yml'));
+
+        // No database name at the job level (it would override phpunit.xml).
+        $this->assertDoesNotMatchRegularExpression('/^    env:\s*\n(?:      .*\n)*?      DB_DATABASE:/m', $yaml);
+
+        // The test step sets the test database explicitly.
+        $this->assertMatchesRegularExpression(
+            '/Tests \(on the separate test database\)\s*\n\s+env:\s*\n\s+DB_DATABASE: it_support_test\s*\n\s+run: php artisan test/',
+            $yaml
+        );
+    }
+
+
+
+
     // B1: a fresh install must have the sessions table.
     public function test_the_sessions_and_password_reset_tables_exist(): void
     {
