@@ -26,9 +26,9 @@ class ReportService
     ];
 
     // SLA numbers for the reports and the admin dashboard.
-    public function slaSummary(?string $from = null, ?string $to = null): array
+    public function slaSummary(?string $from = null, ?string $to = null, ?string $status = null): array
     {
-        $finished = $this->base($from, $to)
+        $finished = $this->base($from, $to, $status)
             ->whereIn('status', ['resolved', 'closed'])
             ->whereNotNull('resolution_due_at')
             ->whereNotNull('resolved_at')
@@ -38,47 +38,49 @@ class ReportService
         $total = (int) ($finished->total ?? 0);
         $met = (int) ($finished->met ?? 0);
 
-        $dates = function ($q) use ($from, $to) {
+        $filters = function ($q) use ($from, $to, $status) {
             $q->when($from, fn ($w, $v) => $w->whereDate('created_at', '>=', $v))
-                ->when($to, fn ($w, $v) => $w->whereDate('created_at', '<=', $v));
+                ->when($to, fn ($w, $v) => $w->whereDate('created_at', '<=', $v))
+                ->when($status, fn ($w, $v) => $w->where('status', $v));
         };
 
         return [
             'finished' => $total,
             'met' => $met,
             'compliance' => $total > 0 ? round($met / $total * 100, 1) : null,
-            'overdue' => Ticket::query()->slaOverdue()->tap($dates)->count(),
-            'escalated' => Ticket::query()->whereNotNull('escalated_at')->tap($dates)->count(),
+            'overdue' => Ticket::query()->slaOverdue()->tap($filters)->count(),
+            'escalated' => Ticket::query()->whereNotNull('escalated_at')->tap($filters)->count(),
         ];
     }
 
-    // Tickets created inside the date range (both dates are optional).
-    private function base(?string $from, ?string $to)
+    // Tickets matching the filters (dates and status are all optional).
+    private function base(?string $from, ?string $to, ?string $status = null)
     {
         return DB::table('tickets')
             ->when($from, fn ($q, $v) => $q->whereDate('tickets.created_at', '>=', $v))
-            ->when($to, fn ($q, $v) => $q->whereDate('tickets.created_at', '<=', $v));
+            ->when($to, fn ($q, $v) => $q->whereDate('tickets.created_at', '<=', $v))
+            ->when($status, fn ($q, $v) => $q->where('tickets.status', $v));
     }
 
     // Numbers for the stat cards.
-    public function summary(?string $from = null, ?string $to = null): array
+    public function summary(?string $from = null, ?string $to = null, ?string $status = null): array
     {
-        $raw = $this->base($from, $to)
+        $raw = $this->base($from, $to, $status)
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
 
         $byStatus = [];
-        foreach (TicketStatus::cases() as $status) {
-            $byStatus[$status->value] = (int) ($raw[$status->value] ?? 0);
+        foreach (TicketStatus::cases() as $case) {
+            $byStatus[$case->value] = (int) ($raw[$case->value] ?? 0);
         }
 
-        $unassigned = $this->base($from, $to)
+        $unassigned = $this->base($from, $to, $status)
             ->where('status', 'open')
             ->whereNull('assigned_to')
             ->count();
 
-        $avgMinutes = $this->base($from, $to)
+        $avgMinutes = $this->base($from, $to, $status)
             ->whereNotNull('resolved_at')
             ->selectRaw('AVG(TIMESTAMPDIFF(MINUTE, created_at, resolved_at)) as avg_minutes')
             ->value('avg_minutes');
@@ -92,35 +94,38 @@ class ReportService
     }
 
     // Data for the charts. $full = false gives only the three dashboard charts.
-    public function charts(?string $from = null, ?string $to = null, bool $full = true): array
+    public function charts(?string $from = null, ?string $to = null, bool $full = true, ?string $status = null): array
     {
         $charts = [
-            'status' => $this->statusChart($from, $to),
-            'priority' => $this->priorityChart($from, $to),
-            'monthly' => $this->monthlyChart(),
+            'status' => $this->statusChart($from, $to, $status),
+            'priority' => $this->priorityChart($from, $to, $status),
+            'monthly' => $this->monthlyChart($status),
         ];
 
         if ($full) {
-            $charts['category'] = $this->categoryChart($from, $to);
-            $charts['branch'] = $this->branchChart($from, $to);
+            $charts['category'] = $this->categoryChart($from, $to, $status);
+            $charts['branch'] = $this->branchChart($from, $to, $status);
         }
 
         return $charts;
     }
 
     // One row per active technician.
-    public function technicianWorkload(?string $from = null, ?string $to = null): array
+    public function technicianWorkload(?string $from = null, ?string $to = null, ?string $status = null): array
     {
         $rows = DB::table('users')
             ->where('users.role', 'technician')
             ->where('users.status', 'active')
-            ->leftJoin('tickets', function ($join) use ($from, $to) {
+            ->leftJoin('tickets', function ($join) use ($from, $to, $status) {
                 $join->on('tickets.assigned_to', '=', 'users.id');
                 if ($from) {
                     $join->whereDate('tickets.created_at', '>=', $from);
                 }
                 if ($to) {
                     $join->whereDate('tickets.created_at', '<=', $to);
+                }
+                if ($status) {
+                    $join->where('tickets.status', '=', $status);
                 }
             })
             ->groupBy('users.id', 'users.name')
@@ -138,6 +143,10 @@ class ReportService
         $minutes = DB::table('work_logs')
             ->when($from, fn ($q, $v) => $q->whereDate('created_at', '>=', $v))
             ->when($to, fn ($q, $v) => $q->whereDate('created_at', '<=', $v))
+            ->when($status, fn ($q, $v) => $q->whereIn(
+                'ticket_id',
+                DB::table('tickets')->select('id')->where('status', $v)
+            ))
             ->groupBy('user_id')
             ->selectRaw('user_id, SUM(minutes_spent) as total_minutes')
             ->pluck('total_minutes', 'user_id');
@@ -152,9 +161,9 @@ class ReportService
         ])->all();
     }
 
-    private function statusChart(?string $from, ?string $to): array
+    private function statusChart(?string $from, ?string $to, ?string $status): array
     {
-        $counts = $this->summary($from, $to)['by_status'];
+        $counts = $this->summary($from, $to, $status)['by_status'];
 
         $labels = $data = $colors = [];
         foreach (TicketStatus::cases() as $s) {
@@ -166,9 +175,9 @@ class ReportService
         return compact('labels', 'data', 'colors');
     }
 
-    private function priorityChart(?string $from, ?string $to): array
+    private function priorityChart(?string $from, ?string $to, ?string $status): array
     {
-        $raw = $this->base($from, $to)
+        $raw = $this->base($from, $to, $status)
             ->selectRaw('priority, COUNT(*) as total')
             ->groupBy('priority')
             ->pluck('total', 'priority');
@@ -183,9 +192,9 @@ class ReportService
         return compact('labels', 'data', 'colors');
     }
 
-    private function categoryChart(?string $from, ?string $to): array
+    private function categoryChart(?string $from, ?string $to, ?string $status): array
     {
-        $rows = $this->base($from, $to)
+        $rows = $this->base($from, $to, $status)
             ->join('categories', 'categories.id', '=', 'tickets.category_id')
             ->groupBy('categories.name')
             ->orderByDesc('total')
@@ -199,9 +208,9 @@ class ReportService
         ];
     }
 
-    private function branchChart(?string $from, ?string $to): array
+    private function branchChart(?string $from, ?string $to, ?string $status): array
     {
-        $rows = $this->base($from, $to)
+        $rows = $this->base($from, $to, $status)
             ->leftJoin('branches', 'branches.id', '=', 'tickets.branch_id')
             ->groupBy('branches.name')
             ->orderByDesc('total')
@@ -216,11 +225,11 @@ class ReportService
     }
 
     // Tickets created per month for the last 6 months (ignores the date filter).
-    private function monthlyChart(): array
+    private function monthlyChart(?string $status = null): array
     {
         $start = now()->startOfMonth()->subMonths(5);
 
-        $raw = DB::table('tickets')
+        $raw = $this->base(null, null, $status)
             ->where('created_at', '>=', $start)
             ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as ym, COUNT(*) as total")
             ->groupBy('ym')

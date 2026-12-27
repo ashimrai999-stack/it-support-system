@@ -2,33 +2,36 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\TicketStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Services\ReportService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
     public function index(Request $request, ReportService $reports)
     {
-        [$from, $to] = $this->range($request);
+        [$from, $to, $status] = $this->filters($request);
 
         return view('admin.reports.index', [
-            'summary' => $reports->summary($from, $to),
-            'charts' => $reports->charts($from, $to),
-            'workload' => $reports->technicianWorkload($from, $to),
-            'sla' => $reports->slaSummary($from, $to),
+            'summary' => $reports->summary($from, $to, $status),
+            'charts' => $reports->charts($from, $to, true, $status),
+            'workload' => $reports->technicianWorkload($from, $to, $status),
+            'sla' => $reports->slaSummary($from, $to, $status),
         ]);
     }
 
     public function export(Request $request): StreamedResponse
     {
-        [$from, $to] = $this->range($request);
+        [$from, $to, $status] = $this->filters($request);
 
-        $filename = 'tickets-'.now()->format('Ymd-His').'.csv';
+        // The file name shows which status was downloaded, e.g. tickets-closed-....csv
+        $filename = 'tickets-'.($status ? $status.'-' : '').now()->format('Ymd-His').'.csv';
 
-        return response()->streamDownload(function () use ($from, $to) {
+        return response()->streamDownload(function () use ($from, $to, $status) {
             $out = fopen('php://output', 'w');
 
             fputcsv($out, [
@@ -39,6 +42,7 @@ class ReportController extends Controller
             Ticket::with(['category', 'branch', 'requester', 'assignee'])
                 ->when($from, fn ($q, $v) => $q->whereDate('created_at', '>=', $v))
                 ->when($to, fn ($q, $v) => $q->whereDate('created_at', '<=', $v))
+                ->when($status, fn ($q, $v) => $q->where('status', $v))
                 ->orderBy('id')
                 ->chunk(200, function ($tickets) use ($out) {
                     foreach ($tickets as $t) {
@@ -62,14 +66,15 @@ class ReportController extends Controller
         }, $filename, ['Content-Type' => 'text/csv']);
     }
 
-    private function range(Request $request): array
+    private function filters(Request $request): array
     {
         $data = $request->validate([
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'status' => ['nullable', Rule::enum(TicketStatus::class)],
         ]);
 
-        return [$data['from'] ?? null, $data['to'] ?? null];
+        return [$data['from'] ?? null, $data['to'] ?? null, $data['status'] ?? null];
     }
 
     // Stops spreadsheet formula injection: a cell starting with = + - @ would run as a formula in Excel.
