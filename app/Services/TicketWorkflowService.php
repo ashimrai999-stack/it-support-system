@@ -46,6 +46,9 @@ class TicketWorkflowService
         });
     }
 
+
+
+    
     // Technician claims an open, unassigned ticket.
     public function claim(Ticket $ticket, User $technician): Ticket
     {
@@ -54,10 +57,17 @@ class TicketWorkflowService
         return DB::transaction(function () use ($ticket, $technician) {
             $locked = $this->lock($ticket);
 
-            // Checked again AFTER the lock: another technician may have just claimed it.
-            if ($locked->status !== TicketStatus::Open || $locked->assigned_to !== null) {
+
+
+            if ($locked->assigned_to !== null) {
                 throw new DomainException('Sorry, this ticket was just taken by someone else.');
             }
+
+            if ($locked->status !== TicketStatus::Open) {
+                throw new DomainException("This ticket is now {$locked->status->label()} and can no longer be claimed.");
+            }
+
+
 
             $locked->update([
                 'assigned_to' => $technician->id,
@@ -76,6 +86,53 @@ class TicketWorkflowService
             return $locked;
         });
     }
+
+
+    // A technician was deactivated or given another role: hand every unfinished ticket back to the queue.
+    public function releaseFrom(User $technician, User $actor): int
+    {
+        $unfinished = [TicketStatus::Assigned, TicketStatus::InProgress];
+        $count = 0;
+
+        $ids = Ticket::where('assigned_to', $technician->id)
+            ->whereIn('status', $unfinished)
+            ->pluck('id');
+
+        foreach ($ids as $id) {
+            $ticket = DB::transaction(function () use ($id, $technician, $actor, $unfinished) {
+                $locked = Ticket::whereKey($id)->lockForUpdate()->first();
+
+                // Checked again after the lock: the ticket may have just changed.
+                if (! $locked
+                    || $locked->assigned_to !== $technician->id
+                    || ! in_array($locked->status, $unfinished, true)) {
+                    return null;
+                }
+
+                $from = $locked->status;
+
+                $locked->update(['assigned_to' => null, 'status' => TicketStatus::Open]);
+
+                $this->record(
+                    $locked,
+                    $from,
+                    TicketStatus::Open,
+                    $actor,
+                    "Returned to the queue: {$technician->name} is no longer available"
+                );
+
+                return $locked;
+            });
+
+            if ($ticket) {
+                $count++;
+                app(NotificationService::class)->ticketReturnedToQueue($ticket, $technician);
+            }
+        }
+
+        return $count;
+    }
+
 
     // Assigned technician starts working: Assigned -> In Progress.
     public function start(Ticket $ticket, User $actor): Ticket

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\TicketWorkflowService;
@@ -11,8 +12,6 @@ use Illuminate\Validation\Rule;
 
 class TicketWorkflowController extends Controller
 {
-    private const TAKEN = 'Sorry, this ticket was just taken by someone else.';
-
     public function assign(Request $request, Ticket $ticket, TicketWorkflowService $workflow)
     {
         $this->authorize('assign', $ticket);
@@ -37,18 +36,39 @@ class TicketWorkflowController extends Controller
 
     public function claim(Request $request, Ticket $ticket, TicketWorkflowService $workflow)
     {
-        // A technician who loses the race sees a friendly message, not a bare 403 page.
-        if (! $request->user()->can('claim', $ticket)) {
-            return redirect()->route('technician.dashboard')->with('error', self::TAKEN);
+        $user = $request->user();
+
+        // A technician who cannot claim is told the real reason, not always "just taken".
+        if (! $user->can('claim', $ticket)) {
+            return redirect()->route('technician.dashboard')->with('error', $this->whyNotClaimable($user, $ticket));
         }
 
         try {
-            $workflow->claim($ticket, $request->user());
+            $workflow->claim($ticket, $user);
         } catch (DomainException $e) {
             return redirect()->route('technician.dashboard')->with('error', $e->getMessage());
         }
 
         return redirect()->route('tickets.show', $ticket)
             ->with('success', "You claimed {$ticket->ticket_number}.");
+    }
+
+    private function whyNotClaimable(User $user, Ticket $ticket): string
+    {
+        $active = [TicketStatus::Open, TicketStatus::Assigned, TicketStatus::InProgress];
+
+        if (! in_array($ticket->status, $active, true)) {
+            return "This ticket is {$ticket->status->label()} and can no longer be claimed.";
+        }
+
+        if ($ticket->assigned_to === $user->id) {
+            return 'This ticket is already assigned to you.';
+        }
+
+        if ($ticket->assigned_to !== null) {
+            return 'Sorry, this ticket was just taken by someone else.';
+        }
+
+        return 'You cannot claim this ticket.';
     }
 }
