@@ -4,11 +4,11 @@ namespace App\Models;
 
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Services\SlaService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Services\SlaService;
 
 class Ticket extends Model
 {
@@ -33,7 +33,7 @@ class Ticket extends Model
         'cancelled_at',
         'resolution_notes',
         'cancellation_reason',
-                'response_due_at',
+        'response_due_at',
         'resolution_due_at',
         'first_response_at',
         'sla_warned_at',
@@ -51,7 +51,7 @@ class Ticket extends Model
             'resolved_at' => 'datetime',
             'closed_at' => 'datetime',
             'cancelled_at' => 'datetime',
-                        'response_due_at' => 'datetime',
+            'response_due_at' => 'datetime',
             'resolution_due_at' => 'datetime',
             'first_response_at' => 'datetime',
             'sla_warned_at' => 'datetime',
@@ -128,11 +128,7 @@ class Ticket extends Model
         return $this->requester?->email;
     }
 
-
-
-    
-
-        protected static function booted(): void
+    protected static function booted(): void
     {
         // Every new ticket gets its SLA due dates from the policy of its priority.
         static::creating(function (Ticket $ticket) {
@@ -150,9 +146,9 @@ class Ticket extends Model
             ->whereNotNull('resolution_due_at')
             ->where(function ($q) use ($now) {
                 $q->where('resolution_due_at', '<', $now)
-                  ->orWhere(function ($w) use ($now) {
-                      $w->whereNull('first_response_at')->where('response_due_at', '<', $now);
-                  });
+                    ->orWhere(function ($w) use ($now) {
+                        $w->whereNull('first_response_at')->where('response_due_at', '<', $now);
+                    });
             });
     }
 
@@ -233,14 +229,14 @@ class Ticket extends Model
     }
 
     // Search and filters used by the ticket list
-  
+
     public function scopeFilter(Builder $query, array $filters): Builder
     {
         return $query
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $q->where(function ($w) use ($search) {
                     $w->where('ticket_number', 'like', "%{$search}%")
-                      ->orWhere('title', 'like', "%{$search}%");
+                        ->orWhere('title', 'like', "%{$search}%");
                 });
             })
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
@@ -249,7 +245,4 @@ class Ticket extends Model
             ->when($filters['branch_id'] ?? null, fn ($q, $v) => $q->where('branch_id', $v))
             ->when(($filters['sla'] ?? null) === 'overdue', fn ($q) => $q->slaOverdue());
     }
-
-
-
 }

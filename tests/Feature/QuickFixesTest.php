@@ -12,7 +12,6 @@ class QuickFixesTest extends TestCase
 {
     use RefreshDatabase;
 
-
     // The CI workflow must never point the tests at the real database.
     public function test_the_ci_workflow_runs_the_tests_on_the_test_database(): void
     {
@@ -27,9 +26,6 @@ class QuickFixesTest extends TestCase
             $yaml
         );
     }
-
-
-
 
     // B1: a fresh install must have the sessions table.
     public function test_the_sessions_and_password_reset_tables_exist(): void

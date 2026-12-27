@@ -13,9 +13,7 @@ class TicketClosedMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public Ticket $ticket, public bool $forTechnician = false)
-    {
-    }
+    public function __construct(public Ticket $ticket, public bool $forTechnician = false) {}
 
     public function envelope(): Envelope
     {

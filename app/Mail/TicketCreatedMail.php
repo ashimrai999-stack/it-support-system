@@ -13,9 +13,7 @@ class TicketCreatedMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public Ticket $ticket)
-    {
-    }
+    public function __construct(public Ticket $ticket) {}
 
     public function envelope(): Envelope
     {

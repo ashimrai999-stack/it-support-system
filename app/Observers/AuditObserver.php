@@ -16,15 +16,13 @@ class AuditObserver
     // Fields whose value must never be stored.
     private const SECRET = ['password'];
 
-    public function __construct(private AuditLogService $audit)
-    {
-    }
+    public function __construct(private AuditLogService $audit) {}
 
     public function created(Model $model): void
     {
         $this->audit->log(
             'created',
-            $this->label($model) . ' created',
+            $this->label($model).' created',
             $model,
             [],
             $this->clean($model->getAttributes()),
@@ -49,12 +47,12 @@ class AuditObserver
         $new = $this->clean($changes);
         $old = $this->clean($old);
 
-        $description = $this->label($model) . ' updated (' . implode(', ', array_keys($new)) . ')';
+        $description = $this->label($model).' updated ('.implode(', ', array_keys($new)).')';
 
         // A friendlier line for the most important change in the system.
         if ($model instanceof Ticket && isset($new['status'])) {
-            $description = $this->label($model) . ' status changed: '
-                . $this->nice($old['status'] ?? '') . ' → ' . $this->nice($new['status']);
+            $description = $this->label($model).' status changed: '
+                .$this->nice($old['status'] ?? '').' → '.$this->nice($new['status']);
         }
 
         $this->audit->log('updated', $description, $model, $old, $new, $this->ticketId($model));
@@ -64,7 +62,7 @@ class AuditObserver
     {
         $this->audit->log(
             'deleted',
-            $this->label($model) . ' deleted',
+            $this->label($model).' deleted',
             $model,
             $this->clean($model->getAttributes()),
             [],

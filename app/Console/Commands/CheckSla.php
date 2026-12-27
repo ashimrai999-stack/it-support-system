@@ -14,7 +14,7 @@ class CheckSla extends Command
     public function handle(SlaService $sla): int
     {
         if ($this->option('backfill')) {
-            $this->info('Due dates added to ' . $sla->backfill() . ' ticket(s).');
+            $this->info('Due dates added to '.$sla->backfill().' ticket(s).');
         }
 
         $result = $sla->check();

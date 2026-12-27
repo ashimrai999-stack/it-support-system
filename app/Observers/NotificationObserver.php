@@ -9,9 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class NotificationObserver
 {
-    public function __construct(private NotificationService $notifications)
-    {
-    }
+    public function __construct(private NotificationService $notifications) {}
 
     public function created(Model $model): void
     {

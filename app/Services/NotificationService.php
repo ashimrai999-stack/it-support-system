@@ -103,7 +103,7 @@ class NotificationService
         );
     }
 
-        // A ticket has used most of its SLA time.
+    // A ticket has used most of its SLA time.
     public function slaAtRisk(Ticket $ticket): void
     {
         $assignee = $ticket->assigned_to ? User::find($ticket->assigned_to) : null;

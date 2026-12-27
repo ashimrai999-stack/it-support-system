@@ -19,6 +19,6 @@ class SlaPolicy extends Model
     // The audit log names a record by its "name".
     public function getNameAttribute(): string
     {
-        return 'SLA ' . ucfirst((string) $this->priority);
+        return 'SLA '.ucfirst((string) $this->priority);
     }
 }

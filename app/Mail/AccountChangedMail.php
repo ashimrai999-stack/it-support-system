@@ -19,8 +19,7 @@ class AccountChangedMail extends Mailable
         public User $user,
         public string $reason,
         public ?string $temporaryPassword = null,
-    ) {
-    }
+    ) {}
 
     public function envelope(): Envelope
     {

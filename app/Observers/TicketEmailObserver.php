@@ -8,9 +8,7 @@ use App\Services\EmailService;
 
 class TicketEmailObserver
 {
-    public function __construct(private EmailService $emails)
-    {
-    }
+    public function __construct(private EmailService $emails) {}
 
     public function updated(Ticket $ticket): void
     {

@@ -13,7 +13,6 @@ class ReportController extends Controller
     public function index(Request $request, ReportService $reports)
     {
         [$from, $to] = $this->range($request);
-        
 
         return view('admin.reports.index', [
             'summary' => $reports->summary($from, $to),

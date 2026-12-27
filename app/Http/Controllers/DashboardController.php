@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-
-
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\WorkLog;
@@ -46,7 +44,7 @@ class DashboardController extends Controller
             ->where('assigned_to', $user->id)
             ->whereIn('status', [
                 TicketStatus::Assigned,
-                TicketStatus::InProgress
+                TicketStatus::InProgress,
             ])
             ->urgentFirst()
             ->get();

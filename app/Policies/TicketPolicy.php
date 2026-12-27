@@ -8,8 +8,6 @@ use App\Models\User;
 
 class TicketPolicy
 {
-
-
     // Admin, or the assigned technician, can change the priority and category of an unfinished ticket.
     public function triage(User $user, Ticket $ticket): bool
     {
@@ -21,7 +19,6 @@ class TicketPolicy
 
         return $unfinished && ($user->isAdmin() || $this->isAssignedTechnician($user, $ticket));
     }
-
 
     // A requester can open only their own tickets.
     // Admin and technician can open any ticket.

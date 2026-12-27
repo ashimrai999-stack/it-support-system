@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
-use Illuminate\Support\Facades\DB;
 use App\Models\Ticket;
+use Illuminate\Support\Facades\DB;
 
 class ReportService
 {
@@ -40,7 +40,7 @@ class ReportService
 
         $dates = function ($q) use ($from, $to) {
             $q->when($from, fn ($w, $v) => $w->whereDate('created_at', '>=', $v))
-              ->when($to, fn ($w, $v) => $w->whereDate('created_at', '<=', $v));
+                ->when($to, fn ($w, $v) => $w->whereDate('created_at', '<=', $v));
         };
 
         return [
@@ -51,8 +51,6 @@ class ReportService
             'escalated' => Ticket::query()->whereNotNull('escalated_at')->tap($dates)->count(),
         ];
     }
-
-
 
     // Tickets created inside the date range (both dates are optional).
     private function base(?string $from, ?string $to)

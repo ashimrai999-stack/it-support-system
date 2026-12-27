@@ -11,8 +11,7 @@ class TicketNotification extends Notification
         private Ticket $ticket,
         private string $message,
         private string $color = 'primary',
-    ) {
-    }
+    ) {}
 
     // Stored in the database only (shown inside the app).
     public function via(object $notifiable): array

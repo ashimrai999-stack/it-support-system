@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\HelpSettingController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\SlaPolicyController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\DashboardController;
@@ -17,14 +18,11 @@ use App\Http\Controllers\TicketAttachmentController;
 use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketReviewController;
+use App\Http\Controllers\TicketTriageController;
 use App\Http\Controllers\TicketWorkController;
 use App\Http\Controllers\TicketWorkflowController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\SlaPolicyController;
-use App\Http\Controllers\TicketTriageController;
-
-
 
 // Redirect visitors to login and authenticated users to home
 Route::get('/', function () {
@@ -122,10 +120,8 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:admin,requester')
         ->name('tickets.cancel');
 
-
     Route::post('/tickets/{ticket}/triage', [TicketTriageController::class, 'update'])
         ->middleware('role:admin,technician')->name('tickets.triage');
-
 
     // Comments and attachments
     Route::post('/tickets/{ticket}/comments', [TicketCommentController::class, 'store'])
@@ -165,7 +161,6 @@ Route::middleware('auth')->group(function () {
         // Audit logs and reports
         Route::get('audit-logs', [AuditLogController::class, 'index'])
             ->name('audit-logs.index');
-
 
         Route::get('sla-policies', [SlaPolicyController::class, 'edit'])->name('sla.edit');
         Route::put('sla-policies', [SlaPolicyController::class, 'update'])->name('sla.update');
