@@ -1,197 +1,106 @@
-# IT Support Ticket Management System
+# IT Support and Help Desk System
 
-A web-based help desk for an organization. Employees report IT problems as tickets, technicians claim and solve them, and the admin assigns, reviews, closes and reports on them. A small public Help Desk panel and a Knowledge Base give users quick answers before they raise a ticket.
-
-Built as a Master's (MCA) web development project at Gomendra Multiple Campus, Purbanchal University, by **Ashim Rai**.
+A Laravel 12 web application where employees report IT problems, technicians fix them,
+and the administrator manages users, tickets, service targets and reports.
 
 ## Features
 
-### Requester (employee)
-- Create a ticket with title, category, priority and description
-- Automatic ticket number, for example `IT-2026-00001`
-- See only their own tickets, with search and filters
-- Comment on the ticket and upload files (screenshots, PDF)
-- Cancel their own ticket while it is still Open
-- Notifications and e-mails when the ticket changes
-- Search the Knowledge Base before creating a ticket
-
-### Technician
-- See the ticket queue and claim an Open ticket
-- Start work, add work logs (what was done, minutes spent)
-- Write comments and internal notes (hidden from the requester)
-- Resolve a ticket with required resolution notes
-
-### Admin
-- Dashboard with stat cards and charts (status, category, monthly trend)
-- Assign and reassign tickets, close, reopen or cancel them
-- Manage users (add, edit, activate or deactivate), branches and categories
-- Reports with date filter and CSV export
-- Audit log of everything that changes in the system
-- Knowledge Base: add, edit and delete help articles, and set the Help Desk contact details
-
-### Login page
-- Help Desk panel beside the sign-in form with contact details and public articles
-- Articles marked "show on the login page" are readable without signing in; all other articles need a login
-
-## Ticket workflow
-
-```
-Open -> Assigned -> In Progress -> Resolved -> Closed
- |         |                          |           |
- +-> Cancelled                        +-> reopen -+-> back to the technician
-```
-
-A state machine blocks steps that are not allowed (for example Open cannot jump to Closed). Every change is saved in the status history.
-
-## Technology
-
-| Part | Used |
-|---|---|
-| Backend | PHP 8.2+, Laravel 12 |
-| Database | MySQL (XAMPP) |
-| Frontend | Blade, Bootstrap 5, Bootstrap Icons, Chart.js, Vite |
-| Auth | laravel/ui (login only) |
-| E-mail | Laravel Mail with Gmail SMTP (or the log driver) |
-| Tests | PHPUnit (about 70 tests) |
+- Three roles: **admin**, **technician** and **requester** (employee), with role middleware and policies
+- Tickets: create, search, filter, with numbers such as `IT-2026-00001`
+- Workflow with a state machine: assign, claim, start, resolve, close, reopen, cancel (row locking, history on every step)
+- Work logs, comments, internal notes (hidden from requesters) and private attachments
+- **SLA**: response and resolution targets per priority, due dates, at-risk and breached states, scheduled escalation
+- **Re-triage**: staff can change a ticket's priority and category (the SLA deadlines follow)
+- Queues are ordered by urgency: escalated first, then priority, then deadline
+- Tickets of a technician who is deactivated or demoted go back to the queue
+- Audit log and a ticket activity timeline
+- Dashboards, Chart.js reports (including SLA compliance), technician workload and CSV export
+- In-app notifications (bell) and e-mails
+- Help desk: public panel on the login page and an admin knowledge base
+- "Raise a Ticket" pop-up for visitors without an account (hidden trap field, 10 tickets per device per day)
 
 ## Requirements
 
-- PHP 8.2 or newer
-- Composer
-- Node.js 20 or newer and npm
-- MySQL (XAMPP is fine)
-- Git
+PHP 8.2+, Composer, Node.js 20+, MySQL 8 (or MariaDB 11).
 
-## Installation
+## Set up
 
-```bash
-git clone https://github.com/ashimrai999-stack/it-support-system.git
-cd it-support-system
+    composer install
+    npm install
+    copy .env.example .env        (Linux/Mac: cp .env.example .env)
+    php artisan key:generate
 
-composer install
-npm install
+Create two empty MySQL databases: `it_support_db` (the app) and `it_support_test` (the tests).
+Set `DB_USERNAME` and `DB_PASSWORD` in `.env` if your MySQL needs them. Then:
 
-copy .env.example .env
-php artisan key:generate
-```
+    php artisan migrate --seed
+    npm run build
+    php artisan serve
 
-1. Start **Apache** and **MySQL** in XAMPP.
-2. In phpMyAdmin create an empty database named `it_support_db` (collation `utf8mb4_unicode_ci`).
-3. Open `.env` and check these lines:
+Open http://127.0.0.1:8000. For development, run `npm run dev` in a second terminal instead of `npm run build`.
 
-```
-DB_DATABASE=it_support_db
-DB_USERNAME=root
-DB_PASSWORD=
-```
+## Scheduled SLA check (needed for warnings and escalation)
 
-Then:
+Warnings and escalation are done by `php artisan tickets:check-sla`, which the scheduler runs **every 5 minutes**.
+Nothing is escalated unless the scheduler is running.
 
-```bash
-php artisan migrate --seed
-npm run build
-php artisan serve
-```
+- During development, keep this running in a separate terminal: `php artisan schedule:work`
+- On a server, run `php artisan schedule:run` every minute. On Linux add this cron line:
+  `* * * * * cd /path/to/project && php artisan schedule:run >> /dev/null 2>&1`.
+  On Windows, create a Task Scheduler task that runs `php artisan schedule:run` every minute.
+- To give tickets that already exist their due dates, run once: `php artisan tickets:check-sla --backfill`
+- If e-mail is queued in your setup (`QUEUE_CONNECTION=database`), also run `php artisan queue:work`.
 
-Open http://127.0.0.1:8000
+## SLA rules
 
-### Demo accounts
+| Priority | First response within | Resolve within |
+|---|---|---|
+| Critical | 30 minutes | 4 hours |
+| High | 1 hour | 8 hours |
+| Medium | 4 hours | 24 hours |
+| Low | 8 hours | 72 hours |
 
-The seeder (`UserSeeder`) creates one admin, one technician and one requester. Look in `database/seeders/UserSeeder.php` for their e-mail addresses, and **change the passwords** in Admin, Users, Edit before showing or sharing the project.
+The admin can change these under **Admin, SLA**. New tickets get their deadlines from these numbers.
 
-| Role | Where to sign in |
+- Time is counted in calendar time (nights and weekends count). Business hours are not used.
+- The first response is recorded when a technician claims or starts the ticket, or when staff write the first public comment.
+  Only assigning a ticket is not a response.
+- A ticket is **at risk** once 75% of its time has been used, and **breached** once a deadline passes.
+- The scheduler warns about at-risk tickets once. It escalates a breached ticket once: the history says so,
+  the admins and the technician are notified, and the ticket moves to the top of the queue.
+- Changing a ticket's priority recalculates its deadlines from the time it was created.
+- Reports show SLA compliance (finished tickets resolved on time), overdue tickets and escalated tickets.
+
+## Demo logins (password: `password`)
+
+| Role | Email |
 |---|---|
-| Admin | /login, lands on the admin dashboard |
-| Technician | /login, lands on the technician dashboard |
-| Requester | /login, lands on the requester dashboard |
+| Admin | admin@example.com |
+| Technician | tech@example.com |
+| Requester | employee@example.com |
 
-Public registration is switched off. Only the admin creates accounts.
+Change these passwords before using the system for real.
 
-## E-mail setup (optional)
+## Tests
 
-Without any setup, use the log driver. E-mails are written to `storage/logs/laravel.log`:
+    php artisan test
 
-```
-MAIL_MAILER=log
-```
+The tests use the separate `it_support_test` database and refuse to run on any other.
+The same tests run on every push with GitHub Actions (MySQL, tests, code style, security audit).
 
-To send real e-mails with Gmail:
+## E-mail
 
-1. Turn on 2-Step Verification in your Google Account.
-2. Create an app password at https://myaccount.google.com/apppasswords
-3. Put it in `.env` (never commit this file):
+E-mail uses the `log` driver by default (see `storage/logs/laravel.log`). To send real e-mail, set the `MAIL_*`
+values in your own `.env` (for Gmail: `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587` and a Google app password).
+Never put real passwords in `.env.example`.
 
-```
-MAIL_MAILER=smtp
-MAIL_SCHEME=smtp
-MAIL_HOST=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USERNAME=your-address@gmail.com
-MAIL_PASSWORD=your16letterapppassword
-MAIL_FROM_ADDRESS="your-address@gmail.com"
-MAIL_FROM_NAME="${APP_NAME}"
-QUEUE_CONNECTION=sync
-```
+## Known limitations
 
-4. Run `php artisan config:clear`.
+- The SLA clock uses calendar time, not business hours.
+- A guest's e-mail address is not verified.
+- The temporary password for a new account is sent by e-mail, and the user must change it at the first login.
 
-`MAIL_FROM_ADDRESS` must be the same Gmail address as `MAIL_USERNAME`.
+## Notes
 
-## Running the tests
-
-The tests wipe their database before each run, so they use a separate one.
-
-1. Create an empty database named `it_support_test` in phpMyAdmin.
-2. Run:
-
-```bash
-php artisan test
-```
-
-`phpunit.xml` points the tests at `it_support_test`, and `tests/TestCase.php` refuses to run on any database whose name does not end in `_test`, so your real data is safe.
-
-Useful variations:
-
-```bash
-php artisan test --filter=WorkflowTest
-php artisan test --testsuite=Unit
-```
-
-## Security
-
-| Risk | Protection |
-|---|---|
-| Anyone creating accounts | Registration disabled; only the admin creates users |
-| Password guessing | Hashed passwords (bcrypt); login limited to 5 tries per minute |
-| Deactivated user still working | Middleware logs them out on the next request |
-| Seeing or doing what a role may not | Role middleware on routes and a policy on every ticket action |
-| SQL injection | Eloquent with bound parameters |
-| XSS | Blade escaping; articles and tickets are plain text |
-| CSRF | `@csrf` on every form |
-| Dangerous uploads | Allowed types only, 5 MB limit, stored privately, permission-checked downloads |
-| Spam | Rate limits on ticket creation, comments and uploads |
-| Two technicians claiming one ticket | Row locking inside a transaction |
-| Tampering with the audit log | The model refuses update and delete |
-| CSV formula injection | Cells starting with `=`, `+`, `-` or `@` are prefixed |
-| Secrets in Git | `.env` is in `.gitignore` |
-
-Before a demo or deployment, set `APP_DEBUG=false` in `.env` and run `php artisan config:clear`.
-
-## Project structure (main parts)
-
-```
-app/Http/Controllers/        controllers (Admin/ holds the admin area)
-app/Http/Middleware/         RoleMiddleware, EnsureUserIsActive
-app/Models/                  Ticket, User, Branch, Category, HelpArticle, ...
-app/Enums/                   Role, TicketStatus, TicketPriority
-app/Policies/                TicketPolicy
-database/migrations/         table definitions
-database/seeders/            demo data
-resources/views/             Blade pages (auth, tickets, admin, help, emails)
-routes/web.php               all routes
-tests/                       Unit and Feature tests
-```
-
-## Author
-
-Ashim Rai, MCA, Gomendra Multiple Campus, affiliated with Purbanchal University.
+- The time zone is Asia/Kathmandu (`APP_TIMEZONE`).
+- Public registration is disabled. The administrator creates accounts under Users.
