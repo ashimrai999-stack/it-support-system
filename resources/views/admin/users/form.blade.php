@@ -112,3 +112,21 @@
 </div>
 @endsection
 
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const boxes = document.querySelectorAll('input[type="password"]');
+        if (! boxes.length) return;
+
+        const label = document.createElement('label');
+        label.className = 'form-check d-block mt-2';
+        label.innerHTML = '<input type="checkbox" class="form-check-input"> <span class="form-check-label">Show password</span>';
+        boxes[boxes.length - 1].parentElement.appendChild(label);
+
+        label.querySelector('input').addEventListener('change', function () {
+            boxes.forEach(box => box.type = this.checked ? 'text' : 'password');
+        });
+    });
+</script>
+@endpush
+
