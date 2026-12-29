@@ -262,6 +262,15 @@
                     @endif
                 @endunless
 
+                                @if (! auth()->user()->isRequester() && $ticket->needsTriage())
+                    <dt class="col-sm-3">Requested priority</dt>
+                    <dd class="col-sm-9">
+                        {{ $ticket->requested_priority->label() }}
+                        <span class="badge bg-warning text-dark ms-1">Needs triage</span>
+                        <div class="small text-muted">Handled as {{ $ticket->priority->label() }} until staff confirm it in the Re-triage box.</div>
+                    </dd>
+                @endif
+
                 <dt class="col-sm-3">Category</dt>
                 <dd class="col-sm-9">{{ $ticket->category->name }}</dd>
 

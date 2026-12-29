@@ -153,7 +153,7 @@
                             </div>
 
                             <div class="col-md-6">
-                                <label for="guest_priority" class="form-label">Priority</label>
+                                <label for="guest_priority" class="form-label">How urgent is it?</label>
                                 <select id="guest_priority" name="priority"
                                         class="form-select @error('priority', 'guestTicket') is-invalid @enderror" required>
                                     @foreach (\App\Enums\TicketPriority::cases() as $p)

@@ -104,3 +104,10 @@ Never put real passwords in `.env.example`.
 
 - The time zone is Asia/Kathmandu (`APP_TIMEZONE`).
 - Public registration is disabled. The administrator creates accounts under Users.
+
+- A requester or guest only **asks** for an urgency. A Critical request is handled as High until staff confirm the
+  priority in the Re-triage box. The ticket list and the ticket page show "needs triage" until then.
+- Changing a ticket's priority restarts its SLA clock from that moment. A breach that was already recorded is never erased:
+  a ticket that breached is counted as **missed** for good, even if the deadline moves later.
+- A reopened ticket gets a **new resolution window** from the moment it is reopened, so it is not escalated at once.
+  If the ticket had been finished late before, it still counts as missed.

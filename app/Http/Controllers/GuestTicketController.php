@@ -66,7 +66,11 @@ class GuestTicketController extends Controller
                 'branch_id' => $data['branch_id'],
                 'contact_phone' => trim($data['contact_phone']),
                 'category_id' => $data['category_id'],
-                'priority' => $data['priority'],
+
+
+                'priority' => TicketPriority::from($data['priority'])->forRequester()->value,
+                'requested_priority' => $data['priority'],
+
                 'title' => trim($data['title']),
                 'description' => $data['description'],
                 'status' => TicketStatus::Open,

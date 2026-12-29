@@ -71,6 +71,12 @@ class TicketController extends Controller
 
         $data['contact_phone'] = trim($data['contact_phone']);
 
+        // The requester only asks for an urgency. Critical is handled as High until staff confirm it.
+        $requested = TicketPriority::from($data['priority']);
+        $data['requested_priority'] = $requested->value;
+        $data['priority'] = $requested->forRequester()->value;
+
+
         $ticket = DB::transaction(function () use ($data, $request) {
             $ticket = Ticket::create($data + [
                 'requester_id' => $request->user()->id,

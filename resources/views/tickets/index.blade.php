@@ -121,7 +121,12 @@
                             <td><a href="{{ route('tickets.show', $ticket) }}">{{ $ticket->ticket_number }}</a></td>
                             <td>{{ \Illuminate\Support\Str::limit($ticket->title, 40) }}</td>
                             <td>{{ $ticket->category->name }}</td>
-                            <td><span class="badge bg-{{ $ticket->priority->color() }}">{{ $ticket->priority->label() }}</span></td>
+                            <td>
+    <span class="badge bg-{{ $ticket->priority->color() }}">{{ $ticket->priority->label() }}</span>
+    @if (! $isRequester && $ticket->needsTriage() && $ticket->requested_priority !== $ticket->priority)
+        <div class="small text-warning-emphasis">Requested {{ $ticket->requested_priority->label() }}, needs triage</div>
+    @endif
+</td>
                             <td><span class="badge bg-{{ $ticket->status->color() }}">{{ $ticket->status->label() }}</span></td>
                             @unless ($isRequester)
                                 <td>@include('partials.sla-badge', ['ticket' => $ticket])</td>

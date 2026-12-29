@@ -23,4 +23,10 @@ enum TicketPriority: string
             self::Critical => 'danger',
         };
     }
+
+    // A requester or guest can ask for Critical, but it is handled as High until staff confirm it.
+    public function forRequester(): self
+    {
+        return $this === self::Critical ? self::High : $this;
+    }
 }
