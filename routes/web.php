@@ -186,3 +186,7 @@ Route::middleware('auth')->group(function () {
             ->name('dashboard');
     });
 });
+
+Route::get('/attachments/{attachment}/preview', [TicketAttachmentController::class, 'preview'])
+    ->middleware('auth')
+    ->name('attachments.preview');

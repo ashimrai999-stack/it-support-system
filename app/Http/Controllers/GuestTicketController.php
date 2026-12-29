@@ -7,6 +7,7 @@ use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\GuestRequester;
+use App\Services\TicketImageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -16,7 +17,7 @@ class GuestTicketController extends Controller
     // One device (network address) may raise this many tickets in any 24 hours.
     public const DAILY_LIMIT = 10;
 
-    public function store(Request $request, GuestRequester $guest)
+    public function store(Request $request, GuestRequester $guest, TicketImageService $images)
     {
         // Bots fill the hidden "website" field. Pretend nothing happened.
         if (filled($request->input('website'))) {
@@ -40,9 +41,9 @@ class GuestTicketController extends Controller
             'priority' => ['required', Rule::enum(TicketPriority::class)],
             'title' => ['required', 'string', 'max:150'],
             'description' => ['required', 'string', 'min:10', 'max:5000'],
-        ], [
+        ] + TicketImageService::RULES, [
             'contact_phone.regex' => 'Enter a valid phone number (digits, spaces and dashes; a leading + is allowed).',
-        ]);
+        ] + TicketImageService::MESSAGES);
 
         $account = $guest->user();
         $name = trim($data['guest_name']);
@@ -89,6 +90,8 @@ class GuestTicketController extends Controller
         if ($ticket === null) {
             return $this->limitReached();
         }
+
+        $images->save($ticket, $request->file('images', []), $account->id);
 
         return redirect()->route('login')->with('guest_ticket', $ticket->ticket_number);
     }

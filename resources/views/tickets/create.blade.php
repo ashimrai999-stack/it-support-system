@@ -6,7 +6,9 @@
 
     <div class="card">
         <div class="card-body">
-            <form method="POST" action="{{ route('tickets.store') }}">
+
+<form method="POST" action="{{ route('tickets.store') }}" enctype="multipart/form-data">
+
                 @csrf
 
                 <div class="mb-3">
@@ -78,6 +80,10 @@
                               placeholder="Describe the problem. What happened? Any error message?" required>{{ old('description') }}</textarea>
                     @error('description') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
+
+<div class="mb-4">
+    @include('partials.image-upload')
+</div>
 
                 <button type="submit" class="btn btn-primary">Submit Ticket</button>
                 <a href="{{ route('tickets.index') }}" class="btn btn-link">Cancel</a>

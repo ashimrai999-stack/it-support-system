@@ -201,6 +201,7 @@
             {!! nl2br(e($ticket->description)) !!}
         </div>
     </div>
+    @include('partials.ticket-photos')
 
     {{-- ===== Details (branch of the employee and the technician, and the contact phone) ===== --}}
     <div class="card mb-3">

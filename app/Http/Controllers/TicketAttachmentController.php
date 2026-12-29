@@ -14,7 +14,7 @@ class TicketAttachmentController extends Controller
         $this->authorize('attach', $ticket);
 
         $request->validate([
-            'file' => ['required', 'file', 'max:5120', 'mimes:jpg,jpeg,png,pdf,txt,doc,docx,xls,xlsx'],
+            'file' => ['required', 'file', 'max:5120', 'mimes:jpg,jpeg,png,webp,pdf,txt,doc,docx,xls,xlsx'],
         ]);
 
         $file = $request->file('file');
@@ -31,6 +31,21 @@ class TicketAttachmentController extends Controller
         ]);
 
         return back()->with('success', 'File uploaded.');
+    }
+
+    // Shows a picture inside the page. Same permission as downloading.
+    public function preview(Attachment $attachment)
+    {
+        $this->authorize('view', $attachment->ticket);
+
+        $disk = Storage::disk('local');
+
+        abort_unless($disk->exists($attachment->path), 404);
+
+        // Only real pictures are shown inline. Other files must be downloaded.
+        abort_unless(in_array($disk->mimeType($attachment->path), ['image/jpeg', 'image/png', 'image/webp'], true), 404);
+
+        return $disk->response($attachment->path, null, ['X-Content-Type-Options' => 'nosniff']);
     }
 
     public function download(Attachment $attachment)

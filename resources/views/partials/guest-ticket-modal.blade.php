@@ -77,8 +77,9 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('guest.tickets.store') }}" id="guestTicketForm">
-                        @csrf
+
+<form method="POST" action="{{ route('guest.tickets.store') }}" id="guestTicketForm" enctype="multipart/form-data">
+                    @csrf
 
                         {{-- Hidden trap for bots. Real people never see or fill it. --}}
                         <div class="hp-field" aria-hidden="true">
@@ -174,6 +175,11 @@
                         </div>
                     </form>
                 </div>
+
+<div class="col-12">
+@include('partials.image-upload', ['bag' => 'guestTicket', 'formId' => 'guestTicketForm'])    
+</div>
+
 
                 <div class="modal-footer justify-content-start">
                     <button type="submit" form="guestTicketForm" id="guestSubmit" class="btn btn-login px-4">

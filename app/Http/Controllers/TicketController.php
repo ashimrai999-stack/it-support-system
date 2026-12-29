@@ -9,6 +9,7 @@ use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\TicketImageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -52,7 +53,7 @@ class TicketController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, TicketImageService $images)
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
@@ -61,9 +62,12 @@ class TicketController extends Controller
             'contact_phone' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9\s\-]{7,20}$/'],
             'category_id' => ['required', Rule::exists('categories', 'id')->where('status', 'active')],
             'priority' => ['required', Rule::enum(TicketPriority::class)],
-        ], [
+        ] + TicketImageService::RULES, [
             'contact_phone.regex' => 'Enter a valid phone number (digits, spaces and dashes; a leading + is allowed).',
-        ]);
+        ] + TicketImageService::MESSAGES);
+
+        // The pictures are not columns of the tickets table.
+        unset($data['images']);
 
         $data['contact_phone'] = trim($data['contact_phone']);
 
@@ -88,6 +92,8 @@ class TicketController extends Controller
 
             return $ticket;
         });
+
+        $images->save($ticket, $request->file('images', []), $request->user()->id);
 
         return redirect()->route('tickets.show', $ticket)
             ->with('success', "Ticket {$ticket->ticket_number} created.");
