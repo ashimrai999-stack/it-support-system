@@ -137,6 +137,24 @@ class SlaIntegrityTest extends TestCase
         $this->assertNull($ticket->fresh()->escalated_at);
     }
 
+    public function test_a_breach_not_yet_recorded_survives_a_priority_change(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+
+        // Overdue, but the scheduled check has not run.
+        $ticket = $this->overdueAssigned();
+        $this->assertNull($ticket->sla_breached_at);
+
+        $this->triage($ticket, 'low');
+
+        $ticket->refresh();
+        $this->assertTrue($ticket->sla_ever_breached);
+        $this->assertNotNull($ticket->sla_breached_at);
+        $this->assertSame('breached', $ticket->slaState());
+        $this->assertTrue($ticket->histories()->where('note', 'like', 'SLA breached%')->exists());
+    }
+
+
     // ---------- Finding 4: a reopened ticket gets a fresh window ----------
 
     public function test_a_reopened_ticket_is_not_escalated_at_once(): void

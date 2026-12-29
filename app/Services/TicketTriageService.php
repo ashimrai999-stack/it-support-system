@@ -14,6 +14,10 @@ class TicketTriageService
     // Staff change the priority and/or category. Returns false when nothing changed.
     public function triage(Ticket $ticket, User $actor, TicketPriority $priority, int $categoryId): bool
     {
+
+        // Check for lateness before the deadlines move.
+        app(SlaService::class)->escalateIfOverdue($ticket);
+
         return DB::transaction(function () use ($ticket, $actor, $priority, $categoryId) {
             $locked = Ticket::with('category')->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
 
