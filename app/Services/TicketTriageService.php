@@ -65,7 +65,7 @@ class TicketTriageService
                 'from_status' => $locked->status,
                 'to_status' => $locked->status,
                 'changed_by' => $actor->id,
-                'note' => "Re-triaged by {$actor->name}: " . implode(', ', $notes),
+                'note' => "Re-triaged by {$actor->name}: ".implode(', ', $notes),
             ]);
 
             return true;

@@ -67,7 +67,6 @@ class GuestTicketController extends Controller
                 'contact_phone' => trim($data['contact_phone']),
                 'category_id' => $data['category_id'],
 
-
                 'priority' => TicketPriority::from($data['priority'])->forRequester()->value,
                 'requested_priority' => $data['priority'],
 

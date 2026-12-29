@@ -186,9 +186,6 @@ class TicketWorkflowService
         });
     }
 
-
-
-
     // Admin reopens a ticket that was not really fixed.
     //   Resolved -> In Progress (goes back to the same technician)
     //   Closed   -> Assigned    (technician must start work again)
@@ -212,8 +209,6 @@ class TicketWorkflowService
             return $locked;
         });
     }
-
-
 
     // Admin (any active ticket) or the requester (own ticket, still Open) cancels.
     public function cancel(Ticket $ticket, User $actor, string $reason): Ticket

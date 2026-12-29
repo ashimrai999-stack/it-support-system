@@ -128,7 +128,6 @@ class SlaService
         return ['at_risk' => $atRisk, 'breached' => $breached];
     }
 
-
     // Records a breach that has happened but that the scheduler has not picked up yet.
     public function escalateIfOverdue(Ticket $ticket): void
     {
@@ -138,7 +137,6 @@ class SlaService
             $this->escalate($current);
         }
     }
-
 
     private function escalate(Ticket $ticket): bool
     {

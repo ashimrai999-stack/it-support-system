@@ -16,6 +16,7 @@ class RequestedPriorityTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private User $requester;
 
     protected function setUp(): void

@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 class NotificationService
 {
-        // A new ticket was created: tell the admins.
+    // A new ticket was created: tell the admins.
     public function ticketCreated(Ticket $ticket): void
     {
         $title = Str::limit($ticket->title, 60);

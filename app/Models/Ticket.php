@@ -45,7 +45,6 @@ class Ticket extends Model
         'sla_ever_breached',
         'sla_started_at',
 
-
     ];
 
     protected function casts(): array
@@ -65,12 +64,10 @@ class Ticket extends Model
             'sla_breached_at' => 'datetime',
             'escalated_at' => 'datetime',
 
-
             'requested_priority' => TicketPriority::class,
             'triaged_at' => 'datetime',
             'sla_ever_breached' => 'boolean',
             'sla_started_at' => 'datetime',
-
 
         ];
     }
@@ -151,7 +148,7 @@ class Ticket extends Model
         });
     }
 
-        // Active tickets that are past a due time, or that already have a recorded breach.
+    // Active tickets that are past a due time, or that already have a recorded breach.
     public function scopeSlaOverdue(Builder $query): Builder
     {
         $now = now();
@@ -161,10 +158,10 @@ class Ticket extends Model
             ->whereNotNull('resolution_due_at')
             ->where(function ($q) use ($now) {
                 $q->whereNotNull('sla_breached_at')
-                  ->orWhere('resolution_due_at', '<', $now)
-                  ->orWhere(function ($w) use ($now) {
-                      $w->whereNull('first_response_at')->where('response_due_at', '<', $now);
-                  });
+                    ->orWhere('resolution_due_at', '<', $now)
+                    ->orWhere(function ($w) use ($now) {
+                        $w->whereNull('first_response_at')->where('response_due_at', '<', $now);
+                    });
             });
     }
 

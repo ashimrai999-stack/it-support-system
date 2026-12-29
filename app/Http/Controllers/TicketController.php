@@ -76,7 +76,6 @@ class TicketController extends Controller
         $data['requested_priority'] = $requested->value;
         $data['priority'] = $requested->forRequester()->value;
 
-
         $ticket = DB::transaction(function () use ($data, $request) {
             $ticket = Ticket::create($data + [
                 'requester_id' => $request->user()->id,

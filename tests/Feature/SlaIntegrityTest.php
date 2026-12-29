@@ -11,6 +11,7 @@ use App\Services\ReportService;
 use App\Services\SlaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class SlaIntegrityTest extends TestCase
@@ -18,7 +19,9 @@ class SlaIntegrityTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private User $tech;
+
     private User $requester;
 
     protected function setUp(): void
@@ -139,7 +142,7 @@ class SlaIntegrityTest extends TestCase
 
     public function test_a_breach_not_yet_recorded_survives_a_priority_change(): void
     {
-        \Illuminate\Support\Facades\Mail::fake();
+        Mail::fake();
 
         // Overdue, but the scheduled check has not run.
         $ticket = $this->overdueAssigned();
@@ -153,7 +156,6 @@ class SlaIntegrityTest extends TestCase
         $this->assertSame('breached', $ticket->slaState());
         $this->assertTrue($ticket->histories()->where('note', 'like', 'SLA breached%')->exists());
     }
-
 
     // ---------- Finding 4: a reopened ticket gets a fresh window ----------
 
