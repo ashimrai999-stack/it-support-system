@@ -32,7 +32,7 @@ class ReportService
             ->whereIn('status', ['resolved', 'closed'])
             ->whereNotNull('resolution_due_at')
             ->whereNotNull('resolved_at')
-            ->selectRaw('COUNT(*) as total, SUM(CASE WHEN resolved_at <= resolution_due_at THEN 1 ELSE 0 END) as met')
+            ->selectRaw('COUNT(*) as total, SUM(CASE WHEN sla_ever_breached = 0 AND resolved_at <= resolution_due_at THEN 1 ELSE 0 END) as met')
             ->first();
 
         $total = (int) ($finished->total ?? 0);

@@ -39,6 +39,13 @@ class Ticket extends Model
         'sla_warned_at',
         'sla_breached_at',
         'escalated_at',
+
+        'requested_priority',
+        'triaged_at',
+        'sla_ever_breached',
+        'sla_started_at',
+
+
     ];
 
     protected function casts(): array
@@ -57,6 +64,14 @@ class Ticket extends Model
             'sla_warned_at' => 'datetime',
             'sla_breached_at' => 'datetime',
             'escalated_at' => 'datetime',
+
+
+            'requested_priority' => TicketPriority::class,
+            'triaged_at' => 'datetime',
+            'sla_ever_breached' => 'boolean',
+            'sla_started_at' => 'datetime',
+
+
         ];
     }
 
@@ -136,7 +151,7 @@ class Ticket extends Model
         });
     }
 
-    // Active tickets that are past a due time (response missed, or resolution late).
+        // Active tickets that are past a due time, or that already have a recorded breach.
     public function scopeSlaOverdue(Builder $query): Builder
     {
         $now = now();
@@ -145,23 +160,12 @@ class Ticket extends Model
             ->whereIn('status', SlaService::ACTIVE)
             ->whereNotNull('resolution_due_at')
             ->where(function ($q) use ($now) {
-                $q->where('resolution_due_at', '<', $now)
-                    ->orWhere(function ($w) use ($now) {
-                        $w->whereNull('first_response_at')->where('response_due_at', '<', $now);
-                    });
+                $q->whereNotNull('sla_breached_at')
+                  ->orWhere('resolution_due_at', '<', $now)
+                  ->orWhere(function ($w) use ($now) {
+                      $w->whereNull('first_response_at')->where('response_due_at', '<', $now);
+                  });
             });
-    }
-
-    // Queues: unfinished tickets first, escalated ones on top, then by priority and deadline.
-    public function scopeUrgentFirst(Builder $query): Builder
-    {
-        return $query
-            ->orderByRaw("CASE WHEN status IN ('open', 'assigned', 'in_progress') THEN 0 ELSE 1 END")
-            ->orderByRaw('CASE WHEN escalated_at IS NULL THEN 1 ELSE 0 END')
-            ->orderByRaw("FIELD(priority, 'critical', 'high', 'medium', 'low')")
-            ->orderByRaw('CASE WHEN resolution_due_at IS NULL THEN 1 ELSE 0 END')
-            ->orderBy('resolution_due_at')
-            ->orderByDesc('id');
     }
 
     // null (no SLA), met, missed, breached, at_risk or on_track
@@ -178,7 +182,17 @@ class Ticket extends Model
                 return null;
             }
 
+            // A breach is never erased: once a target was missed, the ticket stays "missed".
+            if ($this->sla_ever_breached) {
+                return 'missed';
+            }
+
             return $finished->lte($this->resolution_due_at) ? 'met' : 'missed';
+        }
+
+        // Still being handled. A recorded breach is sticky, even if the deadline was moved later.
+        if ($this->sla_breached_at !== null) {
+            return 'breached';
         }
 
         $now = now();
@@ -191,13 +205,15 @@ class Ticket extends Model
             return 'breached';
         }
 
-        if ($this->created_at !== null) {
-            if ($this->usedShare($this->created_at, $this->resolution_due_at, $now) >= SlaService::WARN_AT) {
+        $start = $this->sla_started_at ?? $this->created_at;
+
+        if ($start !== null) {
+            if ($this->usedShare($start, $this->resolution_due_at, $now) >= SlaService::WARN_AT) {
                 return 'at_risk';
             }
 
             if ($this->first_response_at === null && $this->response_due_at !== null
-                && $this->usedShare($this->created_at, $this->response_due_at, $now) >= SlaService::WARN_AT) {
+                && $this->usedShare($start, $this->response_due_at, $now) >= SlaService::WARN_AT) {
                 return 'at_risk';
             }
         }
@@ -208,17 +224,27 @@ class Ticket extends Model
     // How much of the target time has been used, as a whole percent.
     public function slaUsedPercent(): ?int
     {
-        if ($this->resolution_due_at === null || $this->created_at === null) {
+        $start = $this->sla_started_at ?? $this->created_at;
+
+        if ($this->resolution_due_at === null || $start === null) {
             return null;
         }
 
-        $share = $this->usedShare($this->created_at, $this->resolution_due_at, now());
+        $share = $this->usedShare($start, $this->resolution_due_at, now());
 
         if ($this->first_response_at === null && $this->response_due_at !== null) {
-            $share = max($share, $this->usedShare($this->created_at, $this->response_due_at, now()));
+            $share = max($share, $this->usedShare($start, $this->response_due_at, now()));
         }
 
         return (int) round(min($share, 9.99) * 100);
+    }
+
+    // The requester asked for a priority that staff have not confirmed yet.
+    public function needsTriage(): bool
+    {
+        return $this->requested_priority !== null
+            && $this->triaged_at === null
+            && in_array($this->status->value, SlaService::ACTIVE, true);
     }
 
     private function usedShare($start, $due, $now): float
@@ -244,5 +270,17 @@ class Ticket extends Model
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
             ->when($filters['branch_id'] ?? null, fn ($q, $v) => $q->where('branch_id', $v))
             ->when(($filters['sla'] ?? null) === 'overdue', fn ($q) => $q->slaOverdue());
+    }
+
+    // Queues: unfinished tickets first, escalated ones on top, then by priority and deadline.
+    public function scopeUrgentFirst(Builder $query): Builder
+    {
+        return $query
+            ->orderByRaw("CASE WHEN status IN ('open', 'assigned', 'in_progress') THEN 0 ELSE 1 END")
+            ->orderByRaw('CASE WHEN escalated_at IS NULL THEN 1 ELSE 0 END')
+            ->orderByRaw("FIELD(priority, 'critical', 'high', 'medium', 'low')")
+            ->orderByRaw('CASE WHEN resolution_due_at IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('resolution_due_at')
+            ->orderByDesc('id');
     }
 }

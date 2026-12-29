@@ -35,6 +35,15 @@ class TicketTriageService
                 $changes['category_id'] = $categoryId;
             }
 
+            // First time staff look at a ticket the requester prioritised: the priority is now confirmed.
+            if ($locked->requested_priority !== null && $locked->triaged_at === null) {
+                $changes['triaged_at'] = now();
+
+                if (! isset($changes['priority'])) {
+                    $notes[] = "priority confirmed as {$priority->label()}";
+                }
+            }
+
             if ($changes === []) {
                 return false;
             }
@@ -42,10 +51,8 @@ class TicketTriageService
             $locked->fill($changes);
 
             if (isset($changes['priority'])) {
-                // New priority, new deadlines (counted from when the ticket was created).
-                app(SlaService::class)->applyDueDates($locked, force: true);
-                $locked->sla_warned_at = null;
-                $locked->sla_breached_at = null;
+                // The SLA clock restarts from now. An earlier breach stays on record.
+                app(SlaService::class)->reschedule($locked);
             }
 
             $locked->save();
@@ -54,7 +61,7 @@ class TicketTriageService
                 'from_status' => $locked->status,
                 'to_status' => $locked->status,
                 'changed_by' => $actor->id,
-                'note' => "Re-triaged by {$actor->name}: ".implode(', ', $notes),
+                'note' => "Re-triaged by {$actor->name}: " . implode(', ', $notes),
             ]);
 
             return true;

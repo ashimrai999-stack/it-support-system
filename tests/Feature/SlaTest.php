@@ -96,14 +96,15 @@ class SlaTest extends TestCase
     {
         Mail::fake();
 
+        // A requester asks for Critical, but it is handled as High: 60 minutes / 480 minutes.
         $this->actingAs($this->requester)
             ->post(route('tickets.store'), $this->ticketForm('critical'))
             ->assertRedirect();
 
         $ticket = Ticket::firstOrFail();
 
-        $this->assertSame(now()->addMinutes(30)->timestamp, $ticket->response_due_at->timestamp);
-        $this->assertSame(now()->addMinutes(240)->timestamp, $ticket->resolution_due_at->timestamp);
+        $this->assertSame(now()->addMinutes(60)->timestamp, $ticket->response_due_at->timestamp);
+        $this->assertSame(now()->addMinutes(480)->timestamp, $ticket->resolution_due_at->timestamp);
         $this->assertNull($ticket->first_response_at);
     }
 
@@ -129,7 +130,7 @@ class SlaTest extends TestCase
 
         $payload = [
             'response' => ['low' => 480, 'medium' => 240, 'high' => 60, 'critical' => 20],
-            'resolution' => ['low' => 4320, 'medium' => 1440, 'high' => 480, 'critical' => 120],
+            'resolution' => ['low' => 4320, 'medium' => 1440, 'high' => 360, 'critical' => 120],
         ];
 
         $this->actingAs($this->admin)->get(route('admin.sla.edit'))->assertOk()->assertSee('SLA targets');
@@ -138,10 +139,10 @@ class SlaTest extends TestCase
         $this->assertSame(20, SlaPolicy::where('priority', 'critical')->value('response_minutes'));
         $this->assertSame(4, SlaPolicy::count());
 
-        $this->actingAs($this->requester)->post(route('tickets.store'), $this->ticketForm('critical'));
+        $this->actingAs($this->requester)->post(route('tickets.store'), $this->ticketForm('high'));
 
         $this->assertSame(
-            now()->addMinutes(120)->timestamp,
+            now()->addMinutes(360)->timestamp,
             Ticket::firstOrFail()->resolution_due_at->timestamp
         );
     }
@@ -452,7 +453,7 @@ class SlaTest extends TestCase
 
     // ---------- Re-triage (B5) ----------
 
-    public function test_an_admin_can_change_the_priority_and_the_deadlines_follow(): void
+    public function test_an_admin_can_change_the_priority_and_the_clock_restarts_from_now(): void
     {
         $ticket = $this->slaTicket(['priority' => TicketPriority::Medium], [
             'created_at' => now()->subHour(),
@@ -460,19 +461,19 @@ class SlaTest extends TestCase
             'sla_breached_at' => now()->subMinutes(2),
         ]);
 
-        $category = $ticket->category_id;
-
         $this->actingAs($this->admin)
-            ->post(route('tickets.triage', $ticket), ['priority' => 'critical', 'category_id' => $category])
+            ->post(route('tickets.triage', $ticket), ['priority' => 'critical', 'category_id' => $ticket->category_id])
             ->assertSessionHas('success');
 
         $ticket->refresh();
 
         $this->assertSame(TicketPriority::Critical, $ticket->priority);
-        $this->assertSame($ticket->created_at->timestamp + 240 * 60, $ticket->resolution_due_at->timestamp);
-        $this->assertSame($ticket->created_at->timestamp + 30 * 60, $ticket->response_due_at->timestamp);
+        $this->assertSame(now()->addMinutes(30)->timestamp, $ticket->response_due_at->timestamp);
+        $this->assertSame(now()->addMinutes(240)->timestamp, $ticket->resolution_due_at->timestamp);
+        $this->assertSame(now()->timestamp, $ticket->sla_started_at->timestamp);
         $this->assertNull($ticket->sla_warned_at);
-        $this->assertNull($ticket->sla_breached_at);
+        // A breach that was already recorded is never cleared.
+        $this->assertNotNull($ticket->sla_breached_at);
 
         $history = $ticket->histories()->first();
         $this->assertEquals($this->admin->id, $history->changed_by);

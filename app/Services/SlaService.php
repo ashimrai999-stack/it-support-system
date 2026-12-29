@@ -16,18 +16,14 @@ class SlaService
     // A ticket is "at risk" once this share of its target time has been used.
     public const WARN_AT = 0.75;
 
-    // Sets the two due dates from the policy of the ticket's priority.
+    // Sets the two due dates from the policy of the ticket's priority (new tickets).
     public function applyDueDates(Ticket $ticket, bool $force = false): void
     {
         if (! $force && $ticket->resolution_due_at !== null) {
             return;
         }
 
-        $priority = $ticket->priority instanceof TicketPriority
-            ? $ticket->priority->value
-            : (string) $ticket->priority;
-
-        $policy = SlaPolicy::where('priority', $priority)->first();
+        $policy = $this->policyFor($ticket);
 
         if (! $policy) {
             return;
@@ -37,6 +33,52 @@ class SlaService
 
         $ticket->response_due_at = $start->copy()->addMinutes($policy->response_minutes);
         $ticket->resolution_due_at = $start->copy()->addMinutes($policy->resolution_minutes);
+    }
+
+    // Staff changed the priority: the SLA clock restarts from now with the new targets.
+    // A breach that was already recorded is NOT cleared.
+    public function reschedule(Ticket $ticket): void
+    {
+        $policy = $this->policyFor($ticket);
+
+        if (! $policy) {
+            return;
+        }
+
+        $now = now();
+
+        $ticket->response_due_at = $now->copy()->addMinutes($policy->response_minutes);
+        $ticket->resolution_due_at = $now->copy()->addMinutes($policy->resolution_minutes);
+        $ticket->sla_started_at = $now;
+        $ticket->sla_warned_at = null;
+    }
+
+    // A reopened ticket gets a new resolution window from now. Earlier lateness is remembered.
+    public function freshWindow(Ticket $ticket): array
+    {
+        $finished = $ticket->resolved_at ?? $ticket->closed_at;
+
+        $finishedLate = $finished !== null
+            && $ticket->resolution_due_at !== null
+            && $finished->gt($ticket->resolution_due_at);
+
+        $window = [
+            // Finishing late counts as a missed SLA for good, even though the window starts again.
+            'sla_ever_breached' => $ticket->sla_ever_breached || $finishedLate,
+            'sla_warned_at' => null,
+            'sla_breached_at' => null,
+            'sla_started_at' => now(),
+            // A reopened ticket was answered before, so it can never miss the first-response target.
+            'first_response_at' => $ticket->first_response_at ?? $finished ?? now(),
+        ];
+
+        $policy = $this->policyFor($ticket);
+
+        if ($policy) {
+            $window['resolution_due_at'] = now()->addMinutes($policy->resolution_minutes);
+        }
+
+        return $window;
     }
 
     // Gives unfinished tickets that have no due dates their dates (old tickets).
@@ -101,7 +143,11 @@ class SlaService
                 ? 'resolution'
                 : 'first response';
 
-            $locked->forceFill(['sla_breached_at' => now(), 'escalated_at' => now()])->save();
+            $locked->forceFill([
+                'sla_breached_at' => now(),
+                'sla_ever_breached' => true,
+                'escalated_at' => now(),
+            ])->save();
 
             TicketStatusHistory::create([
                 'ticket_id' => $locked->id,
@@ -151,5 +197,14 @@ class SlaService
         }
 
         return $done;
+    }
+
+    private function policyFor(Ticket $ticket): ?SlaPolicy
+    {
+        $priority = $ticket->priority instanceof TicketPriority
+            ? $ticket->priority->value
+            : (string) $ticket->priority;
+
+        return SlaPolicy::where('priority', $priority)->first();
     }
 }

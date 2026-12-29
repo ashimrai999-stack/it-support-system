@@ -10,12 +10,17 @@ use Illuminate\Support\Str;
 
 class NotificationService
 {
-    // A new ticket was created: tell the admins.
+        // A new ticket was created: tell the admins.
     public function ticketCreated(Ticket $ticket): void
     {
         $title = Str::limit($ticket->title, 60);
 
-        $this->send($this->admins(), $ticket, "New ticket {$ticket->ticket_number}: {$title}", 'primary');
+        // Tell the admins when the requester asked for more urgency than was granted.
+        $note = ($ticket->needsTriage() && $ticket->requested_priority !== $ticket->priority)
+            ? " (requested {$ticket->requested_priority->label()}, please triage)"
+            : '';
+
+        $this->send($this->admins(), $ticket, "New ticket {$ticket->ticket_number}: {$title}{$note}", 'primary');
     }
 
     // The status or the assigned technician changed.

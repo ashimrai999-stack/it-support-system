@@ -186,9 +186,13 @@ class TicketWorkflowService
         });
     }
 
+
+
+
     // Admin reopens a ticket that was not really fixed.
     //   Resolved -> In Progress (goes back to the same technician)
     //   Closed   -> Assigned    (technician must start work again)
+    // The ticket gets a NEW resolution window, so it is not escalated at once.
     public function reopen(Ticket $ticket, User $actor, string $reason): Ticket
     {
         return DB::transaction(function () use ($ticket, $actor, $reason) {
@@ -203,11 +207,13 @@ class TicketWorkflowService
             $this->transition($locked, $target, $actor, "Reopened: {$reason}", [
                 'resolved_at' => null,
                 'closed_at' => null,
-            ]);
+            ] + app(SlaService::class)->freshWindow($locked));
 
             return $locked;
         });
     }
+
+
 
     // Admin (any active ticket) or the requester (own ticket, still Open) cancels.
     public function cancel(Ticket $ticket, User $actor, string $reason): Ticket
