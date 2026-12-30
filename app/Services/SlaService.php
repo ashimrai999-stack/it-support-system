@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class SlaService
 {
-    // Statuses in which the SLA clock is running.
+    // Statuses in which the SLA clock is running. A ticket waiting for the requester is paused.
     public const ACTIVE = ['open', 'assigned', 'in_progress'];
 
     // A ticket is "at risk" once this share of its target time has been used.
@@ -29,10 +29,7 @@ class SlaService
             return;
         }
 
-        $start = $ticket->created_at ? $ticket->created_at->copy() : now();
-
-        $ticket->response_due_at = $start->copy()->addMinutes($policy->response_minutes);
-        $ticket->resolution_due_at = $start->copy()->addMinutes($policy->resolution_minutes);
+        $this->setDueDates($ticket, $policy, $ticket->created_at ? $ticket->created_at->copy() : now());
     }
 
     // Staff changed the priority: the SLA clock restarts from now with the new targets.
@@ -47,8 +44,7 @@ class SlaService
 
         $now = now();
 
-        $ticket->response_due_at = $now->copy()->addMinutes($policy->response_minutes);
-        $ticket->resolution_due_at = $now->copy()->addMinutes($policy->resolution_minutes);
+        $this->setDueDates($ticket, $policy, $now);
         $ticket->sla_started_at = $now;
         $ticket->sla_warned_at = null;
     }
@@ -68,6 +64,7 @@ class SlaService
             'sla_warned_at' => null,
             'sla_breached_at' => null,
             'sla_started_at' => now(),
+            'sla_paused_at' => null,
             // A reopened ticket was answered before, so it can never miss the first-response target.
             'first_response_at' => $ticket->first_response_at ?? $finished ?? now(),
         ];
@@ -75,10 +72,46 @@ class SlaService
         $policy = $this->policyFor($ticket);
 
         if ($policy) {
-            $window['resolution_due_at'] = now()->addMinutes($policy->resolution_minutes);
+            $window['resolution_due_at'] = app(SlaClock::class)->addSeconds(
+                now(),
+                $policy->resolution_minutes * 60,
+                (bool) $policy->business_hours_only
+            );
         }
 
         return $window;
+    }
+
+    // The ticket was waiting for the requester and work starts again.
+    // The deadline moves later by the time that was lost (working time for working-hours priorities).
+    public function resumeShift(Ticket $ticket): array
+    {
+        $pausedAt = $ticket->sla_paused_at;
+        $due = $ticket->resolution_due_at;
+
+        if ($pausedAt === null || $due === null) {
+            return [];
+        }
+
+        // A ticket that was already late when it was paused keeps its deadline: the lateness already happened.
+        if ($due->lte($pausedAt)) {
+            return [];
+        }
+
+        $clock = app(SlaClock::class);
+        $business = $clock->isBusinessFor($ticket->priority);
+        $lost = $clock->secondsBetween($pausedAt, now(), $business);
+
+        if ($lost <= 0) {
+            return [];
+        }
+
+        $start = $ticket->sla_started_at ?? $ticket->created_at;
+
+        return [
+            'resolution_due_at' => $clock->addSeconds($due, $lost, $business),
+            'sla_started_at' => $clock->addSeconds($start, $lost, $business),
+        ];
     }
 
     // Gives unfinished tickets that have no due dates their dates (old tickets).
@@ -97,6 +130,31 @@ class SlaService
                         $ticket->saveQuietly();
                         $count++;
                     }
+                }
+            });
+
+        return $count;
+    }
+
+    // Counts the deadlines of unfinished tickets again with the current working hours.
+    // Breaches that were already recorded stay.
+    public function recalculate(): int
+    {
+        $count = 0;
+
+        Ticket::query()
+            ->whereIn('status', self::ACTIVE)
+            ->chunkById(100, function ($tickets) use (&$count) {
+                foreach ($tickets as $ticket) {
+                    $policy = $this->policyFor($ticket);
+
+                    if (! $policy) {
+                        continue;
+                    }
+
+                    $this->setDueDates($ticket, $policy, $ticket->sla_started_at ?? $ticket->created_at);
+                    $ticket->saveQuietly();
+                    $count++;
                 }
             });
 
@@ -128,14 +186,28 @@ class SlaService
         return ['at_risk' => $atRisk, 'breached' => $breached];
     }
 
-    // Records a breach that has happened but that the scheduler has not picked up yet.
-    public function escalateIfOverdue(Ticket $ticket): void
-    {
-        $current = $ticket->fresh();
 
-        if ($current->slaState() === 'breached') {
-            $this->escalate($current);
+    // Escalate a ticket straight away if it is already past a target, instead of waiting for the scheduler.
+    // A breach that is already recorded is not escalated twice.
+    public function escalateIfOverdue(Ticket $ticket): bool
+    {
+        if (! in_array($ticket->status->value, self::ACTIVE, true)
+            || $ticket->sla_breached_at !== null
+            || $ticket->slaState() !== 'breached') {
+            return false;
         }
+
+        return $this->escalate($ticket);
+    }
+
+
+    private function setDueDates(Ticket $ticket, SlaPolicy $policy, $start): void
+    {
+        $clock = app(SlaClock::class);
+        $business = (bool) $policy->business_hours_only;
+
+        $ticket->response_due_at = $clock->addSeconds($start, $policy->response_minutes * 60, $business);
+        $ticket->resolution_due_at = $clock->addSeconds($start, $policy->resolution_minutes * 60, $business);
     }
 
     private function escalate(Ticket $ticket): bool

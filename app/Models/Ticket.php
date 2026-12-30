@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Services\SlaClock;
 use App\Services\SlaService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -39,12 +40,11 @@ class Ticket extends Model
         'sla_warned_at',
         'sla_breached_at',
         'escalated_at',
-
         'requested_priority',
         'triaged_at',
         'sla_ever_breached',
         'sla_started_at',
-
+        'sla_paused_at',
     ];
 
     protected function casts(): array
@@ -63,12 +63,11 @@ class Ticket extends Model
             'sla_warned_at' => 'datetime',
             'sla_breached_at' => 'datetime',
             'escalated_at' => 'datetime',
-
             'requested_priority' => TicketPriority::class,
             'triaged_at' => 'datetime',
             'sla_ever_breached' => 'boolean',
             'sla_started_at' => 'datetime',
-
+            'sla_paused_at' => 'datetime',
         ];
     }
 
@@ -165,7 +164,7 @@ class Ticket extends Model
             });
     }
 
-    // null (no SLA), met, missed, breached, at_risk or on_track
+    // null (no SLA), met, missed, paused, breached, at_risk or on_track
     public function slaState(): ?string
     {
         if ($this->resolution_due_at === null || $this->status === TicketStatus::Cancelled) {
@@ -187,7 +186,12 @@ class Ticket extends Model
             return $finished->lte($this->resolution_due_at) ? 'met' : 'missed';
         }
 
-        // Still being handled. A recorded breach is sticky, even if the deadline was moved later.
+        // The clock is stopped while the ticket waits for the requester.
+        if ($this->status === TicketStatus::Waiting) {
+            return 'paused';
+        }
+
+        // A recorded breach is sticky, even if the deadline was moved later.
         if ($this->sla_breached_at !== null) {
             return 'breached';
         }
@@ -205,12 +209,14 @@ class Ticket extends Model
         $start = $this->sla_started_at ?? $this->created_at;
 
         if ($start !== null) {
-            if ($this->usedShare($start, $this->resolution_due_at, $now) >= SlaService::WARN_AT) {
+            $business = app(SlaClock::class)->isBusinessFor($this->priority);
+
+            if ($this->usedShare($start, $this->resolution_due_at, $now, $business) >= SlaService::WARN_AT) {
                 return 'at_risk';
             }
 
             if ($this->first_response_at === null && $this->response_due_at !== null
-                && $this->usedShare($start, $this->response_due_at, $now) >= SlaService::WARN_AT) {
+                && $this->usedShare($start, $this->response_due_at, $now, $business) >= SlaService::WARN_AT) {
                 return 'at_risk';
             }
         }
@@ -218,7 +224,7 @@ class Ticket extends Model
         return 'on_track';
     }
 
-    // How much of the target time has been used, as a whole percent.
+    // How much of the target time has been used, as a whole percent (working time for working-hours priorities).
     public function slaUsedPercent(): ?int
     {
         $start = $this->sla_started_at ?? $this->created_at;
@@ -227,10 +233,11 @@ class Ticket extends Model
             return null;
         }
 
-        $share = $this->usedShare($start, $this->resolution_due_at, now());
+        $business = app(SlaClock::class)->isBusinessFor($this->priority);
+        $share = $this->usedShare($start, $this->resolution_due_at, now(), $business);
 
         if ($this->first_response_at === null && $this->response_due_at !== null) {
-            $share = max($share, $this->usedShare($start, $this->response_due_at, now()));
+            $share = max($share, $this->usedShare($start, $this->response_due_at, now(), $business));
         }
 
         return (int) round(min($share, 9.99) * 100);
@@ -244,15 +251,15 @@ class Ticket extends Model
             && in_array($this->status->value, SlaService::ACTIVE, true);
     }
 
-    private function usedShare($start, $due, $now): float
+    private function usedShare($start, $due, $now, bool $business = false): float
     {
-        $window = $due->timestamp - $start->timestamp;
+        $clock = app(SlaClock::class);
+        $window = $clock->secondsBetween($start, $due, $business);
 
-        return $window > 0 ? ($now->timestamp - $start->timestamp) / $window : 1.0;
+        return $window > 0 ? $clock->secondsBetween($start, $now, $business) / $window : 1.0;
     }
 
     // Search and filters used by the ticket list
-
     public function scopeFilter(Builder $query, array $filters): Builder
     {
         return $query
@@ -269,11 +276,12 @@ class Ticket extends Model
             ->when(($filters['sla'] ?? null) === 'overdue', fn ($q) => $q->slaOverdue());
     }
 
-    // Queues: unfinished tickets first, escalated ones on top, then by priority and deadline.
+    // Queues: unfinished tickets first, then waiting ones, then finished ones.
+    // Inside each group: escalated first, then by priority and deadline.
     public function scopeUrgentFirst(Builder $query): Builder
     {
         return $query
-            ->orderByRaw("CASE WHEN status IN ('open', 'assigned', 'in_progress') THEN 0 ELSE 1 END")
+            ->orderByRaw("CASE WHEN status IN ('open', 'assigned', 'in_progress') THEN 0 WHEN status = 'waiting' THEN 1 ELSE 2 END")
             ->orderByRaw('CASE WHEN escalated_at IS NULL THEN 1 ELSE 0 END')
             ->orderByRaw("FIELD(priority, 'critical', 'high', 'medium', 'low')")
             ->orderByRaw('CASE WHEN resolution_due_at IS NULL THEN 1 ELSE 0 END')

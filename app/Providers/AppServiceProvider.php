@@ -23,14 +23,16 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
+use App\Models\SlaHoliday;
+use App\Services\SlaClock;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void
+        public function register(): void
     {
-        //
+        // One calculator per request, so the schedule and the policies are read from the database only once.
+        $this->app->scoped(SlaClock::class);
     }
-
     public function boot(): void
     {
         Paginator::useBootstrapFive();
@@ -46,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
             Attachment::class,
             Article::class,
             Setting::class,
+            SlaHoliday::class,
         ] as $model) {
             $model::observe(AuditObserver::class);
         }
