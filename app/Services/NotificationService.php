@@ -57,7 +57,16 @@ class NotificationService
                 }
                 break;
 
+                       case 'waiting':
+                $this->send([$requester], $ticket, "{$actorName} needs more information on {$ref}. Please reply.", 'warning');
+                break;
+
             case 'in_progress':
+                if ($old === 'waiting') {
+                    // Work resumed: the requester's comment or the staff member already told the right people.
+                    break;
+                }
+
                 if ($old === 'resolved') {
                     $this->send([$assignee, $requester], $ticket, "Ticket {$ref} was reopened by {$actorName}", 'warning');
                 } else {
@@ -65,6 +74,7 @@ class NotificationService
                 }
                 break;
 
+                
             case 'resolved':
                 $this->send([$requester], $ticket, "Your ticket {$ref} was resolved. Please check the result.", 'success');
                 $this->send($this->admins(), $ticket, "Ticket {$ref} was resolved and is waiting for your review", 'success');

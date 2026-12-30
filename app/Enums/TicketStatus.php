@@ -7,6 +7,7 @@ enum TicketStatus: string
     case Open = 'open';
     case Assigned = 'assigned';
     case InProgress = 'in_progress';
+    case Waiting = 'waiting';
     case Resolved = 'resolved';
     case Closed = 'closed';
     case Cancelled = 'cancelled';
@@ -17,19 +18,21 @@ enum TicketStatus: string
             self::Open => 'Open',
             self::Assigned => 'Assigned',
             self::InProgress => 'In Progress',
+            self::Waiting => 'Waiting for requester',
             self::Resolved => 'Resolved',
             self::Closed => 'Closed',
             self::Cancelled => 'Cancelled',
         };
     }
 
-    // Bootstrap colour name used for the badge
+    // Bootstrap colour name used for the badge ("waiting" is defined in custom.css)
     public function color(): string
     {
         return match ($this) {
             self::Open => 'primary',
             self::Assigned => 'info',
             self::InProgress => 'warning',
+            self::Waiting => 'waiting',
             self::Resolved => 'success',
             self::Closed => 'secondary',
             self::Cancelled => 'dark',
@@ -42,7 +45,8 @@ enum TicketStatus: string
         return match ($this) {
             self::Open => [self::Assigned, self::Cancelled],
             self::Assigned => [self::InProgress, self::Cancelled],
-            self::InProgress => [self::Assigned, self::Resolved, self::Cancelled],
+            self::InProgress => [self::Assigned, self::Waiting, self::Resolved, self::Cancelled],
+            self::Waiting => [self::InProgress, self::Cancelled],
             self::Resolved => [self::Closed, self::InProgress],
             self::Closed => [self::Assigned],
             self::Cancelled => [],

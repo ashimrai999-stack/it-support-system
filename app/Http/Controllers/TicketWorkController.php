@@ -52,4 +52,34 @@ class TicketWorkController extends Controller
 
         return back()->with('success', "Ticket {$ticket->ticket_number} marked as resolved.");
     }
+
+    public function pause(Request $request, Ticket $ticket, TicketWorkflowService $workflow)
+    {
+        $this->authorize('pause', $ticket);
+
+        $data = $request->validate([
+            'pause_reason' => ['required', 'string', 'min:5', 'max:300'],
+        ]);
+
+        try {
+            $workflow->pause($ticket, $request->user(), $data['pause_reason']);
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'The SLA clock is paused until the requester replies.');
+    }
+
+    public function resume(Request $request, Ticket $ticket, TicketWorkflowService $workflow)
+    {
+        $this->authorize('resume', $ticket);
+
+        try {
+            $workflow->resume($ticket, $request->user(), "Work resumed by {$request->user()->name}");
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Work resumed. The SLA clock is running again.');
+    }
 }

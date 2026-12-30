@@ -24,6 +24,7 @@ class TicketStatusFilterTest extends TestCase
         'open' => 'Alpha open ticket',
         'assigned' => 'Bravo assigned ticket',
         'in_progress' => 'Charlie progress ticket',
+                'waiting' => 'Golf waiting ticket',
         'resolved' => 'Delta resolved ticket',
         'closed' => 'Echo closed ticket',
         'cancelled' => 'Foxtrot cancelled ticket',

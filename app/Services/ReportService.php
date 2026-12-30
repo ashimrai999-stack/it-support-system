@@ -16,6 +16,7 @@ class ReportService
         'resolved' => '#198754',
         'closed' => '#6c757d',
         'cancelled' => '#212529',
+                'waiting' => '#6f42c1',
     ];
 
     private const PRIORITY_COLORS = [
@@ -134,7 +135,7 @@ class ReportService
                 users.id,
                 users.name,
                 COUNT(tickets.id) as assigned_total,
-                SUM(CASE WHEN tickets.status IN ('assigned', 'in_progress') THEN 1 ELSE 0 END) as active_now,
+                SUM(CASE WHEN tickets.status IN ('assigned', 'in_progress''waiting') THEN 1 ELSE 0 END) as active_now,
                 COUNT(tickets.resolved_at) as resolved_total,
                 AVG(TIMESTAMPDIFF(MINUTE, tickets.created_at, tickets.resolved_at)) as avg_minutes
             ")

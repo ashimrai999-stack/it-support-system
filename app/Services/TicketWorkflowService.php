@@ -83,7 +83,7 @@ class TicketWorkflowService
     // A technician was deactivated or given another role: hand every unfinished ticket back to the queue.
     public function releaseFrom(User $technician, User $actor): int
     {
-        $unfinished = [TicketStatus::Assigned, TicketStatus::InProgress];
+        $unfinished = [TicketStatus::Assigned, TicketStatus::InProgress, TicketStatus::Waiting];
         $count = 0;
 
         $ids = Ticket::where('assigned_to', $technician->id)
@@ -103,7 +103,12 @@ class TicketWorkflowService
 
                 $from = $locked->status;
 
-                $locked->update(['assigned_to' => null, 'status' => TicketStatus::Open]);
+                // A ticket that was waiting for the requester also gets its paused time back.
+                $resume = $from === TicketStatus::Waiting
+                    ? app(SlaService::class)->resumeShift($locked) + ['sla_paused_at' => null]
+                    : [];
+
+                $locked->update(['assigned_to' => null, 'status' => TicketStatus::Open] + $resume);
 
                 $this->record(
                     $locked,
@@ -136,10 +141,8 @@ class TicketWorkflowService
             }
 
             $this->transition($locked, TicketStatus::InProgress, $actor, 'Work started', [
-
                 'started_at' => $locked->started_at ?? now(),
                 'first_response_at' => $locked->first_response_at ?? now(),
-
             ]);
 
             return $locked;
@@ -157,10 +160,8 @@ class TicketWorkflowService
             }
 
             $this->transition($locked, TicketStatus::Resolved, $actor, 'Marked as resolved', [
-
                 'resolved_at' => now(),
                 'first_response_at' => $locked->first_response_at ?? now(),
-
                 'resolution_notes' => $notes,
             ]);
 
@@ -205,6 +206,46 @@ class TicketWorkflowService
                 'resolved_at' => null,
                 'closed_at' => null,
             ] + app(SlaService::class)->freshWindow($locked));
+
+            return $locked;
+        });
+    }
+
+    // The technician (or admin) needs an answer: the SLA clock stops until the requester replies.
+    public function pause(Ticket $ticket, User $actor, string $reason): Ticket
+    {
+        return DB::transaction(function () use ($ticket, $actor, $reason) {
+            $locked = $this->lock($ticket);
+
+            if ($locked->status !== TicketStatus::InProgress) {
+                throw new DomainException('Only a ticket that is being worked on can wait for the requester.');
+            }
+
+            $this->transition($locked, TicketStatus::Waiting, $actor, "Waiting for requester: {$reason}", [
+                'sla_paused_at' => now(),
+            ]);
+
+            return $locked;
+        });
+    }
+
+    // Work starts again. The deadline moves later by the time that was spent waiting.
+    public function resume(Ticket $ticket, User $actor, string $note = 'Work resumed'): Ticket
+    {
+        return DB::transaction(function () use ($ticket, $actor, $note) {
+            $locked = $this->lock($ticket);
+
+            if ($locked->status !== TicketStatus::Waiting) {
+                throw new DomainException('This ticket is not waiting for the requester.');
+            }
+
+            $this->transition(
+                $locked,
+                TicketStatus::InProgress,
+                $actor,
+                $note,
+                app(SlaService::class)->resumeShift($locked) + ['sla_paused_at' => null]
+            );
 
             return $locked;
         });

@@ -13,6 +13,14 @@
         </div>
     </div>
 
+    @if ($ticket->status->value === 'waiting' && auth()->user()->isRequester())
+        <div class="alert alert-warning">
+            <strong>We need your reply.</strong>
+            The IT team is waiting for your reply before work can continue. Please write a comment below.
+        </div>
+    @endif
+
+
     {{-- ===== Action boxes ===== --}}
     @can('claim', $ticket)
         <div class="card border-success mb-3">
@@ -58,6 +66,51 @@
                     <div class="col-md-4 d-grid">
                         <button class="btn btn-primary">{{ $ticket->assignee ? 'Reassign' : 'Assign' }}</button>
                     </div>
+                </form>
+            </div>
+        </div>
+    @endcan
+
+
+        @can('pause', $ticket)
+        <div class="card border-secondary mb-3">
+            <div class="card-header">Need an answer from the requester?</div>
+            <div class="card-body">
+                <form method="POST" action="{{ route('tickets.pause', $ticket) }}" class="row g-2">
+                    @csrf
+                    <div class="col-md-9">
+                        <input type="text" name="pause_reason" value="{{ old('pause_reason') }}" maxlength="300"
+                               class="form-control @error('pause_reason') is-invalid @enderror"
+                               placeholder="What do you need to know? (required)" required>
+                        @error('pause_reason') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button class="btn btn-outline-secondary">Pause the clock</button>
+                    </div>
+                    <div class="form-text">
+                        The SLA clock stops until the requester replies.
+                        @if ($ticket->is_guest)
+                            This is a guest ticket and the visitor cannot reply here, so resume it yourself when you hear back.
+                        @endif
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endcan
+
+    @can('resume', $ticket)
+        <div class="card border-secondary mb-3">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>Waiting for the requester.</strong>
+                    The SLA clock is paused. It starts again when the requester replies, or when you resume.
+                    @if ($ticket->is_guest)
+                        A guest cannot reply here, so resume it yourself.
+                    @endif
+                </div>
+                <form method="POST" action="{{ route('tickets.resume', $ticket) }}">
+                    @csrf
+                    <button class="btn btn-secondary">Resume work</button>
                 </form>
             </div>
         </div>
@@ -242,12 +295,20 @@
                     {{ $ticket->branch?->name ?? '-' }}
                     @if ($ticket->branch) ({{ $ticket->branch->code }}) @endif
                 </dd>
-                                @unless (auth()->user()->isRequester())
+
+
+
+                                             @unless (auth()->user()->isRequester())
                     @if ($ticket->resolution_due_at)
                         <dt class="col-sm-3">SLA</dt>
                         <dd class="col-sm-9">
                             @include('partials.sla-badge', ['ticket' => $ticket])
                             <div class="small text-muted mt-1">
+                                @if ($ticket->status->value === 'waiting')
+                                    Clock paused since {{ $ticket->sla_paused_at?->format('d M, h:i A') }} (waiting for the requester).
+                                    The deadline moves later by the time spent waiting.
+                                    <br>
+                                @endif
                                 First response by {{ $ticket->response_due_at?->format('d M, h:i A') }}
                                 @if ($ticket->first_response_at)
                                     (done {{ $ticket->first_response_at->format('d M, h:i A') }})

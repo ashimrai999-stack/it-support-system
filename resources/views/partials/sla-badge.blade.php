@@ -7,6 +7,7 @@
             'missed' => ['Missed', 'bg-dark'],
             'breached' => ['Breached', 'bg-danger'],
             'at_risk' => ['At risk', 'bg-warning text-dark'],
+            'paused' => ['Paused', 'bg-waiting'],
             default => ['On track', 'bg-secondary'],
         };
     @endphp

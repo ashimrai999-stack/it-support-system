@@ -8,6 +8,22 @@ use App\Models\User;
 
 class TicketPolicy
 {
+
+
+    // Admin, or the assigned technician, can pause a ticket that is being worked on.
+    public function pause(User $user, Ticket $ticket): bool
+    {
+        return $ticket->status === TicketStatus::InProgress
+            && ($user->isAdmin() || $this->isAssignedTechnician($user, $ticket));
+    }
+
+    // ...and resume it again.
+    public function resume(User $user, Ticket $ticket): bool
+    {
+        return $ticket->status === TicketStatus::Waiting
+            && ($user->isAdmin() || $this->isAssignedTechnician($user, $ticket));
+    }
+
     // Admin, or the assigned technician, can change the priority and category of an unfinished ticket.
     public function triage(User $user, Ticket $ticket): bool
     {
@@ -92,6 +108,8 @@ class TicketPolicy
                 TicketStatus::Open,
                 TicketStatus::Assigned,
                 TicketStatus::InProgress,
+                TicketStatus::Waiting,
+
             ], true);
         }
 
