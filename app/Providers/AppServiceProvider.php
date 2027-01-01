@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Comment;
 use App\Models\Setting;
+use App\Models\SlaHoliday;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\WorkLog;
@@ -15,6 +16,7 @@ use App\Observers\AuditObserver;
 use App\Observers\NotificationObserver;
 use App\Observers\TicketEmailObserver;
 use App\Services\AuditLogService;
+use App\Services\SlaClock;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -23,16 +25,15 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
-use App\Models\SlaHoliday;
-use App\Services\SlaClock;
 
 class AppServiceProvider extends ServiceProvider
 {
-        public function register(): void
+    public function register(): void
     {
         // One calculator per request, so the schedule and the policies are read from the database only once.
         $this->app->scoped(SlaClock::class);
     }
+
     public function boot(): void
     {
         Paginator::useBootstrapFive();

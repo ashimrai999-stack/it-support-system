@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\HelpSettingController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\SlaHolidayController;
 use App\Http\Controllers\Admin\SlaPolicyController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ChangePasswordController;
@@ -23,10 +24,6 @@ use App\Http\Controllers\TicketWorkController;
 use App\Http\Controllers\TicketWorkflowController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\SlaHolidayController;
-
-
-
 
 // Redirect visitors to login and authenticated users to home
 Route::get('/', function () {
@@ -111,14 +108,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:technician')
         ->name('tickets.resolve');
 
-
-
     Route::post('/tickets/{ticket}/pause', [TicketWorkController::class, 'pause'])
         ->middleware('role:admin,technician')->name('tickets.pause');
     Route::post('/tickets/{ticket}/resume', [TicketWorkController::class, 'resume'])
         ->middleware('role:admin,technician')->name('tickets.resume');
-
-
 
     // Admin review and requester cancellation
     Route::post('/tickets/{ticket}/close', [TicketReviewController::class, 'close'])
@@ -180,7 +173,6 @@ Route::middleware('auth')->group(function () {
 
         Route::post('sla-holidays', [SlaHolidayController::class, 'store'])->name('sla.holidays.store');
         Route::delete('sla-holidays/{holiday}', [SlaHolidayController::class, 'destroy'])->name('sla.holidays.destroy');
-
 
         Route::get('reports', [ReportController::class, 'index'])
             ->name('reports.index');

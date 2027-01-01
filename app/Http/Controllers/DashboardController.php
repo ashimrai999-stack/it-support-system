@@ -45,7 +45,7 @@ class DashboardController extends Controller
             ->whereIn('status', [
                 TicketStatus::Assigned,
                 TicketStatus::InProgress,
-                                TicketStatus::Waiting,
+                TicketStatus::Waiting,
 
             ])
             ->urgentFirst()

@@ -12,10 +12,13 @@ use Illuminate\Support\Facades\DB;
 class SlaClock
 {
     public const DEFAULT_DAYS = [0, 1, 2, 3, 4, 5]; // Sunday to Friday (0 = Sunday)
+
     public const DEFAULT_START = '10:00';
+
     public const DEFAULT_END = '17:00';
 
     private ?array $schedule = null;
+
     private ?array $business = null;
 
     // Forget what was read from the database (call it after the admin changes the settings).

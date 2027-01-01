@@ -16,7 +16,7 @@ class ReportService
         'resolved' => '#198754',
         'closed' => '#6c757d',
         'cancelled' => '#212529',
-                'waiting' => '#6f42c1',
+        'waiting' => '#6f42c1',
     ];
 
     private const PRIORITY_COLORS = [

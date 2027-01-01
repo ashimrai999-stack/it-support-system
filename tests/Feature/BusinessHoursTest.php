@@ -25,8 +25,11 @@ class BusinessHoursTest extends TestCase
     use RefreshDatabase;
 
     private SlaClock $clock;
+
     private User $admin;
+
     private User $tech;
+
     private User $requester;
 
     protected function setUp(): void
@@ -44,7 +47,7 @@ class BusinessHoursTest extends TestCase
         $this->assertSame(
             $this->at($expected)->timestamp,
             $actual->timestamp,
-            "Expected {$expected} but got " . $actual->copy()->setTimezone('Asia/Kathmandu')->format('Y-m-d H:i')
+            "Expected {$expected} but got ".$actual->copy()->setTimezone('Asia/Kathmandu')->format('Y-m-d H:i')
         );
     }
 

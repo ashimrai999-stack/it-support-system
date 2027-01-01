@@ -186,7 +186,6 @@ class SlaService
         return ['at_risk' => $atRisk, 'breached' => $breached];
     }
 
-
     // Escalate a ticket straight away if it is already past a target, instead of waiting for the scheduler.
     // A breach that is already recorded is not escalated twice.
     public function escalateIfOverdue(Ticket $ticket): bool
@@ -199,7 +198,6 @@ class SlaService
 
         return $this->escalate($ticket);
     }
-
 
     private function setDueDates(Ticket $ticket, SlaPolicy $policy, $start): void
     {

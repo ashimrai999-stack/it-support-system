@@ -8,8 +8,6 @@ use App\Models\User;
 
 class TicketPolicy
 {
-
-
     // Admin, or the assigned technician, can pause a ticket that is being worked on.
     public function pause(User $user, Ticket $ticket): bool
     {
